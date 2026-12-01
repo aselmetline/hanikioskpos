@@ -4,10 +4,11 @@ export type UpdateStatus = 'idle' | 'checking' | 'up-to-date' | 'available' | 'o
 
 function waitForInstalled(worker: ServiceWorker, timeout = 15000): Promise<boolean> {
   return new Promise((resolve) => {
-    if (worker.state === 'installed') return resolve(true);
+    const ok = () => ['installed', 'activating', 'activated'].includes(worker.state);
+    if (ok()) return resolve(true);
     const timer = setTimeout(() => resolve(false), timeout);
     worker.addEventListener('statechange', () => {
-      if (worker.state === 'installed') { clearTimeout(timer); resolve(true); }
+      if (ok()) { clearTimeout(timer); resolve(true); }
       if (worker.state === 'redundant') { clearTimeout(timer); resolve(false); }
     });
   });
@@ -37,7 +38,9 @@ export function useAppUpdate() {
       if (reg.waiting) { setStatus('available'); return 'available'; }
       await reg.update();
       const incoming = reg.installing || reg.waiting;
-      if (incoming && (await waitForInstalled(incoming)) && reg.waiting) {
+      // With autoUpdate the new worker activates right away (no "waiting"),
+      // so any newly installed worker means a new version is ready.
+      if (incoming && (await waitForInstalled(incoming))) {
         setStatus('available'); return 'available';
       }
       setStatus('up-to-date'); return 'up-to-date';
@@ -51,6 +54,11 @@ export function useAppUpdate() {
     const waiting = registration?.waiting;
     let reloaded = false;
     const reload = () => { if (!reloaded) { reloaded = true; window.location.reload(); } };
+    // Clear old app caches so the reload fetches the newest files.
+    if ('caches' in window) {
+      caches.keys().then((keys) => keys.filter((k) => /workbox|precache|runtime/.test(k))
+        .forEach((k) => caches.delete(k))).catch(() => {});
+    }
     if (waiting) {
       navigator.serviceWorker.addEventListener('controllerchange', reload);
       waiting.postMessage({ type: 'SKIP_WAITING' });
