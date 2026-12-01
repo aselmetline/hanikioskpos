@@ -57,6 +57,20 @@
       "when": 1793864876689,
       "tag": "0007_product_sub_units",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796111562829,
+      "tag": "0008_sale_cancellation",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796111574616,
+      "tag": "0009_cancel_sale_points_types",
+      "breakpoints": true
     }
   ]
 }

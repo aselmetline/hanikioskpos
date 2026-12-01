@@ -1,5 +1,5 @@
 import { baseId, isSubId, SUB_SUFFIX } from '@/lib/subUnits';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Sale, CartItem, Customer } from '@/types/pos';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -59,6 +59,9 @@ export const useSales = () => {
           invoiceNumber: s.invoice_number ?? null,
           fiscalStamp: s.fiscal_stamp != null ? Number(s.fiscal_stamp) : 0,
           taxBreakdown: (s.tax_breakdown as Record<string, { base: number; tax: number }>) || undefined,
+          status: s.status === 'cancelled' ? 'cancelled' : 'completed',
+          cancellationReason: s.cancellation_reason ?? null,
+          cancelledAt: s.cancelled_at ? new Date(s.cancelled_at) : null,
         }));
 
         setSales(mappedSales);
@@ -209,8 +212,29 @@ export const useSales = () => {
     };
   }, [user]);
 
+  const cancelSale = useCallback(async (saleId: string, reason: string): Promise<boolean> => {
+    const { error } = await supabase.rpc('cancel_sale', { p_sale_id: saleId, p_reason: reason });
+    if (error) {
+      const msg = error.message || '';
+      if (msg.includes('Insufficient permissions')) toast.error(tx('cancelSale.noPermission'));
+      else if (msg.includes('SALE_ALREADY_CANCELLED')) toast.error(tx('cancelSale.already'));
+      else toast.error(msg || tx('cancelSale.failed'));
+      return false;
+    }
+    setSales(prev => prev.map(s => s.id === saleId
+      ? { ...s, status: 'cancelled', cancellationReason: reason, cancelledAt: new Date() }
+      : s));
+    toast.success(tx('cancelSale.done'));
+    return true;
+  }, []);
+
+  // Reports and totals only use completed sales; cancelled ones stay listed in allSales.
+  const activeSales = useMemo(() => sales.filter(s => s.status !== 'cancelled'), [sales]);
+
   return {
-    sales,
+    sales: activeSales,
+    allSales: sales,
+    cancelSale,
     createSale,
     loading
   };

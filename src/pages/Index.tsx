@@ -298,6 +298,8 @@ const Index = () => {
         {activeTab === 'queries' && (
           <QueriesTab 
             sales={salesHook.sales}
+            allSales={salesHook.allSales}
+            onCancelSale={salesHook.cancelSale}
             purchases={purchases.purchases}
             expenses={expensesHook.expenses}
             transactions={cashBox.transactions}

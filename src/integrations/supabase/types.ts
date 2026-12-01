@@ -566,6 +566,9 @@ export type Database = {
       }
       sales: {
         Row: {
+          cancellation_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           created_at: string
           customer_id: string | null
           discount: number
@@ -573,6 +576,9 @@ export type Database = {
           id: string
           invoice_number: number | null
           payment_method: string
+          points_earned: number | null
+          points_redeemed: number | null
+          status: string
           subtotal: number
           tax: number
           tax_breakdown: Json | null
@@ -580,6 +586,9 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
           customer_id?: string | null
           discount?: number
@@ -587,6 +596,9 @@ export type Database = {
           id?: string
           invoice_number?: number | null
           payment_method?: string
+          points_earned?: number | null
+          points_redeemed?: number | null
+          status?: string
           subtotal?: number
           tax?: number
           tax_breakdown?: Json | null
@@ -594,6 +606,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
           customer_id?: string | null
           discount?: number
@@ -601,6 +616,9 @@ export type Database = {
           id?: string
           invoice_number?: number | null
           payment_method?: string
+          points_earned?: number | null
+          points_redeemed?: number | null
+          status?: string
           subtotal?: number
           tax?: number
           tax_breakdown?: Json | null
@@ -858,6 +876,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cancel_sale: {
+        Args: { p_reason: string; p_sale_id: string }
+        Returns: Json
+      }
       commit_staged_ingestion: {
         Args: {
           p_idempotency_key: string

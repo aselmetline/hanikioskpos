@@ -65,6 +65,8 @@ interface QueriesTabProps {
   suppliers?: Supplier[];
   transfers?: InternalTransfer[];
   products?: Product[];
+  allSales?: Sale[];
+  onCancelSale?: (saleId: string, reason: string) => Promise<boolean>;
 }
 
 const FAV_KEY = 'queries_favorites';
@@ -90,6 +92,8 @@ export function QueriesTab({
   suppliers = [],
   transfers = [],
   products = [],
+  allSales,
+  onCancelSale,
 }: QueriesTabProps) {
   const { t, dir, isRTL } = useLanguage();
   const [dateFrom, setDateFrom] = useState<Date>(startOfMonth(new Date()));
@@ -238,7 +242,7 @@ export function QueriesTab({
       case 'store-activity-chart':
         return <StoreActivityReport sales={sales} purchases={purchases} expenses={expenses} transactions={transactions} dateFrom={dateFrom} dateTo={dateTo} showChart />;
       case 'sales-report':
-        return <SalesReport sales={sales} dateFrom={dateFrom} dateTo={dateTo} />;
+        return <SalesReport sales={allSales ?? sales} onCancelSale={onCancelSale} dateFrom={dateFrom} dateTo={dateTo} />;
       case 'profits-report':
         return <ProfitsReport sales={sales} purchases={purchases} expenses={expenses} dateFrom={dateFrom} dateTo={dateTo} />;
       case 'customer-debts':

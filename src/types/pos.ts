@@ -76,6 +76,9 @@ export interface Sale {
   taxBreakdown?: Record<string, { base: number; tax: number }>;
   /** True when the sale was recorded offline and is awaiting sync. */
   pendingSync?: boolean;
+  status?: 'completed' | 'cancelled';
+  cancellationReason?: string | null;
+  cancelledAt?: Date | null;
 }
 
 export interface DailyReport {

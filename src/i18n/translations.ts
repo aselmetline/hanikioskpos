@@ -4,6 +4,31 @@
 export type Language = 'ar' | 'fr';
 
 export const translations = {
+  // ===== Sale cancellation =====
+  cancelSale: {
+    button: { ar: 'إلغاء الفاتورة', fr: 'Annuler la facture' },
+    badge: { ar: 'ملغاة', fr: 'Annulée' },
+    title: { ar: 'إلغاء فاتورة البيع', fr: 'Annuler la facture de vente' },
+    warning: { ar: 'سيتم إرجاع المنتجات إلى المخزون، وخصم المبلغ من الصندوق، وتعديل حساب العميل والنقاط.', fr: 'Les produits seront remis en stock, le montant retiré de la caisse et le compte client et les points ajustés.' },
+    reason: { ar: 'سبب الإلغاء', fr: 'Motif de l\'annulation' },
+    reasonPlaceholder: { ar: 'اكتب سبب الإلغاء...', fr: 'Saisissez le motif...' },
+    reasonWrongItems: { ar: 'خطأ في البنود', fr: 'Erreur d\'articles' },
+    reasonReturn: { ar: 'إرجاع زبون', fr: 'Retour client' },
+    reasonImmediate: { ar: 'إلغاء فوري', fr: 'Annulation immédiate' },
+    confirm: { ar: 'تأكيد الإلغاء', fr: 'Confirmer l\'annulation' },
+    printVoid: { ar: 'طباعة وصل الإلغاء', fr: 'Imprimer le bon d\'annulation' },
+    voidReceipt: { ar: 'وصل إلغاء / إرجاع', fr: 'Bon d\'annulation / retour' },
+    originalInvoice: { ar: 'الفاتورة الأصلية', fr: 'Facture d\'origine' },
+    cancelledAt: { ar: 'تاريخ الإلغاء', fr: 'Date d\'annulation' },
+    invoice: { ar: 'فاتورة', fr: 'Facture' },
+    items: { ar: 'البنود', fr: 'Articles' },
+    noPermission: { ar: 'إلغاء الفواتير متاح للمدير والمسؤول فقط', fr: 'Annulation réservée aux administrateurs et gérants' },
+    already: { ar: 'هذه الفاتورة ملغاة مسبقاً', fr: 'Cette facture est déjà annulée' },
+    failed: { ar: 'تعذر إلغاء الفاتورة', fr: 'Impossible d\'annuler la facture' },
+    done: { ar: 'تم إلغاء الفاتورة وعكس كل الحركات', fr: 'Facture annulée, opérations inversées' },
+    offline: { ar: 'لا يمكن إلغاء فاتورة لم تتم مزامنتها بعد', fr: 'Impossible d\'annuler une vente non synchronisée' },
+  },
+
   // ===== Common / shared =====
   common: {
     save: { ar: 'حفظ', fr: 'Enregistrer' },

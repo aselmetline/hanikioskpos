@@ -333,6 +333,7 @@ export function useCustomers() {
       .from('customer_payments')
       .select('*')
       .eq('customer_id', customerId)
+      .neq('status', 'cancelled')
       .order('created_at', { ascending: false })
       .limit(100);
     if (error || !data) return [];
