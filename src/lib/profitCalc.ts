@@ -1,3 +1,4 @@
+import { completedSales } from './saleStatus';
 import { baseId, isSubId, pieceCost } from '@/lib/subUnits';
 import type { Sale, Product, Customer } from '@/types/pos';
 
@@ -56,7 +57,7 @@ export function byProduct(sales: Sale[], products: Product[], ar: boolean) {
   const costOf = makeCostLookup(products);
   const pMap = new Map(products.map(p => [p.id, p]));
   const map = new Map<string, ProfitRow>();
-  sales.forEach(s => s.items.forEach(it => {
+  completedSales(sales).forEach(s => s.items.forEach(it => {
     const p = pMap.get(it.product.id);
     const label = p ? (ar ? p.nameAr || p.name : p.name) : it.product.name;
     add(map, it.product.id || it.product.name, label, it.quantity, lineFigures(it, costOf));
@@ -68,7 +69,7 @@ export function byCategory(sales: Sale[], products: Product[], catLabel: (id: st
   const costOf = makeCostLookup(products);
   const pMap = new Map(products.map(p => [p.id, p]));
   const map = new Map<string, ProfitRow>();
-  sales.forEach(s => s.items.forEach(it => {
+  completedSales(sales).forEach(s => s.items.forEach(it => {
     const cat = pMap.get(it.product.id)?.category || 'other';
     add(map, cat, catLabel(cat), it.quantity, lineFigures(it, costOf));
   }));
@@ -79,7 +80,7 @@ export function byCategory(sales: Sale[], products: Product[], catLabel: (id: st
 export function byInvoice(sales: Sale[], products: Product[]) {
   const costOf = makeCostLookup(products);
   const map = new Map<string, ProfitRow>();
-  sales.forEach(s => {
+  completedSales(sales).forEach(s => {
     let revenue = 0, cost = 0, qty = 0;
     s.items.forEach(it => { const f = lineFigures(it, costOf); revenue += f.revenue; cost += f.cost; qty += it.quantity; });
     revenue -= s.discount || 0;
@@ -93,7 +94,7 @@ export function byCustomer(sales: Sale[], products: Product[], customers: Custom
   const costOf = makeCostLookup(products);
   const cMap = new Map(customers.map(c => [c.id, c]));
   const map = new Map<string, ProfitRow>();
-  sales.forEach(s => {
+  completedSales(sales).forEach(s => {
     const c = s.customerId ? cMap.get(s.customerId) : undefined;
     const key = c?.id || '_walkin';
     s.items.forEach(it => add(map, key, c?.name || walkIn, it.quantity, lineFigures(it, costOf), c ? String(c.creditBalance) : undefined));

@@ -6,6 +6,12 @@ export type Language = 'ar' | 'fr';
 export const translations = {
   // ===== Sale cancellation =====
   cancelSale: {
+    paperWidth: { ar: 'عرض الورق', fr: 'Largeur du papier' },
+    popupBlocked: { ar: 'يرجى السماح بفتح نافذة الطباعة', fr: 'Autorisez la fenêtre d’impression' },
+    needOnline: { ar: 'يلزم الاتصال بالإنترنت وإتمام مزامنة الفاتورة قبل إلغائها', fr: 'Connexion et synchronisation requises pour annuler' },
+    legacyPoints: { ar: 'لا يمكن إلغاء هذه الفاتورة القديمة تلقائياً: نقاطها غير موثقة بدقة', fr: 'Points historiques non vérifiables : annulation automatique indisponible' },
+    spentPoints: { ar: 'استُخدمت نقاط هذه الفاتورة؛ يلزم تسوية النقاط قبل الإلغاء', fr: 'Points déjà utilisés : régularisez les points avant l’annulation' },
+    paidCredit: { ar: 'رصيد الدين أقل من الفاتورة؛ يلزم تسوية الدفعات قبل الإلغاء', fr: 'Dette inférieure à la facture : régularisez les paiements avant l’annulation' },
     button: { ar: 'إلغاء الفاتورة', fr: 'Annuler la facture' },
     badge: { ar: 'ملغاة', fr: 'Annulée' },
     title: { ar: 'إلغاء فاتورة البيع', fr: 'Annuler la facture de vente' },

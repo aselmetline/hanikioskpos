@@ -1,3 +1,5 @@
+import { completedSales } from '@/lib/saleStatus';
+import { triggerRevalidate, subscribeRevalidate } from '@/lib/cacheRevalidate';
 import { baseId, isSubId, SUB_SUFFIX } from '@/lib/subUnits';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Sale, CartItem, Customer } from '@/types/pos';
@@ -70,6 +72,7 @@ export const useSales = () => {
     };
 
     fetchSales();
+    const unsubscribe = subscribeRevalidate(fetchSales);
 
     // Subscribe to realtime changes
     const channel = supabase
@@ -80,6 +83,7 @@ export const useSales = () => {
       .subscribe();
 
     return () => {
+      unsubscribe();
       supabase.removeChannel(channel);
     };
   }, [user]);
@@ -213,23 +217,28 @@ export const useSales = () => {
   }, [user]);
 
   const cancelSale = useCallback(async (saleId: string, reason: string): Promise<boolean> => {
+    if (!navigator.onLine || saleId.startsWith('offline')) { toast.error(tx('cancelSale.needOnline')); return false; }
     const { error } = await supabase.rpc('cancel_sale', { p_sale_id: saleId, p_reason: reason });
     if (error) {
       const msg = error.message || '';
       if (msg.includes('Insufficient permissions')) toast.error(tx('cancelSale.noPermission'));
       else if (msg.includes('SALE_ALREADY_CANCELLED')) toast.error(tx('cancelSale.already'));
-      else toast.error(msg || tx('cancelSale.failed'));
+      else if (msg.includes('LEGACY_POINTS_UNKNOWN')) toast.error(tx('cancelSale.legacyPoints'));
+      else if (msg.includes('POINTS_ALREADY_SPENT')) toast.error(tx('cancelSale.spentPoints'));
+      else if (msg.includes('CREDIT_ALREADY_PAID')) toast.error(tx('cancelSale.paidCredit'));
+      else toast.error(tx('cancelSale.failed'));
       return false;
     }
     setSales(prev => prev.map(s => s.id === saleId
       ? { ...s, status: 'cancelled', cancellationReason: reason, cancelledAt: new Date() }
       : s));
+    triggerRevalidate();
     toast.success(tx('cancelSale.done'));
     return true;
   }, []);
 
   // Reports and totals only use completed sales; cancelled ones stay listed in allSales.
-  const activeSales = useMemo(() => sales.filter(s => s.status !== 'cancelled'), [sales]);
+  const activeSales = useMemo(() => completedSales(sales), [sales]);
 
   return {
     sales: activeSales,

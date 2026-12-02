@@ -1,3 +1,4 @@
+import { subscribeRevalidate } from '@/lib/cacheRevalidate';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { CashBoxTransaction, CashBoxSettings } from '@/types/pos';
 import { supabase } from '@/integrations/supabase/client';
@@ -66,6 +67,7 @@ export const useCashBox = () => {
     };
 
     fetchData();
+    const unsubscribe = subscribeRevalidate(fetchData);
 
     // Subscribe to realtime changes
     const channel = supabase
@@ -76,6 +78,7 @@ export const useCashBox = () => {
       .subscribe();
 
     return () => {
+      unsubscribe();
       supabase.removeChannel(channel);
     };
   }, [user]);

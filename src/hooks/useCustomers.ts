@@ -333,7 +333,6 @@ export function useCustomers() {
       .from('customer_payments')
       .select('*')
       .eq('customer_id', customerId)
-      .neq('status', 'cancelled')
       .order('created_at', { ascending: false })
       .limit(100);
     if (error || !data) return [];
@@ -351,6 +350,7 @@ export function useCustomers() {
     const { data, error } = await supabase
       .from('sales')
       .select('id, total, payment_method, created_at')
+      .neq('status', 'cancelled')
       .eq('customer_id', customerId)
       .order('created_at', { ascending: false })
       .limit(100);

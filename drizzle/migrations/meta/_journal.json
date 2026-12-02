@@ -71,6 +71,20 @@
       "when": 1796111574616,
       "tag": "0009_cancel_sale_points_types",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796197536701,
+      "tag": "0010_harden_sale_reversals",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796197742167,
+      "tag": "0011_verify_sale_cancellation",
+      "breakpoints": true
     }
   ]
 }

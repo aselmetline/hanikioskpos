@@ -39,7 +39,7 @@ export function VatReport({ sales }: VatReportProps) {
   const monthStart = startOfMonth(selected.date);
   const monthEnd = endOfMonth(selected.date);
 
-  const monthSales = sales.filter(s =>
+  const monthSales = sales.filter(s => s.status !== 'cancelled' &&
     isWithinInterval(new Date(s.createdAt), { start: monthStart, end: monthEnd })
   );
 

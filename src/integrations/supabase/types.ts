@@ -582,6 +582,7 @@ export type Database = {
           cancellation_reason: string | null
           cancelled_at: string | null
           cancelled_by: string | null
+          cash_credited: number | null
           created_at: string
           customer_id: string | null
           discount: number
@@ -603,6 +604,7 @@ export type Database = {
           cancellation_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
+          cash_credited?: number | null
           created_at?: string
           customer_id?: string | null
           discount?: number
@@ -623,6 +625,7 @@ export type Database = {
           cancellation_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
+          cash_credited?: number | null
           created_at?: string
           customer_id?: string | null
           discount?: number

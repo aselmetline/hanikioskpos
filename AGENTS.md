@@ -2,3 +2,5 @@
 - Use the additive decimal columns as the authoritative persisted quantities; legacy integer columns are compatibility mirrors to keep existing clients working.
 - Use shared thousandth-unit helpers and a draft-preserving quantity input for measured quantities so decimal entry and arithmetic stay consistent across online and offline paths.
 - Store the unit on sale and purchase items so historical receipts retain the measurement unit.
+- Expose completed sales for totals and all sales for the invoice ledger; cancelled invoices must remain auditable without contributing to revenue.
+- Reverse sales only through the role-checked cancel_sale transaction with persisted loyalty and cash snapshots; never infer historic points from current settings or silently clamp paid debts/spent points.
