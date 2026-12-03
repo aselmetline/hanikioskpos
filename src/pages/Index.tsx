@@ -23,11 +23,12 @@ import { useCustomers } from '@/hooks/useCustomers';
 import { useSettings } from '@/hooks/useSettings';
 import { useCashBox } from '@/hooks/useCashBox';
 import { usePurchases } from '@/hooks/usePurchases';
+import { useCategories } from '@/contexts/CategoriesContext';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useSales } from '@/hooks/useSales';
 import { useInternalTransfers } from '@/hooks/useInternalTransfers';
 import { useSuppliers } from '@/hooks/useSuppliers';
-import { Customer, ExpenseCategory, EXPENSE_CATEGORIES } from '@/types/pos';
+import { Customer, ExpenseCategory } from '@/types/pos';
 import { toast } from 'sonner';
 import { exportFullBackup, importFullBackup } from '@/utils/excelUtils';
 
@@ -43,6 +44,7 @@ const Index = () => {
   const cashBox = useCashBox();
   const purchases = usePurchases();
   const expensesHook = useExpenses();
+  const categoryStore = useCategories();
   const salesHook = useSales();
   const suppliersHook = useSuppliers();
   const transfersHook = useInternalTransfers();
@@ -110,7 +112,7 @@ const Index = () => {
     const expense = await expensesHook.addExpense(amount, category, description, date);
     if (!expense) return;
 
-    const catInfo = EXPENSE_CATEGORIES.find(c => c.id === category);
+    const catInfo = categoryStore.expenseCategories.find(c => c.id === category);
     
     if (cashBox.settings.autoDeductExpenses) {
       await cashBox.addTransaction('deduct', amount, `${catInfo?.label || 'مصروفات'}: ${description || '-'}`, 'expenses');
@@ -333,6 +335,8 @@ const Index = () => {
 
         {activeTab === 'settings' && (
           <SettingsTab
+            productCategoryCounts={Object.fromEntries(categoryStore.product.map(c => [c.key, products.products.filter(p => p.category === c.key).length]))}
+            expenseCategoryCounts={Object.fromEntries(categoryStore.expense.map(c => [c.key, expensesHook.expenses.filter(e => e.category === c.key).length]))}
             settings={settings}
             onUpdateSettings={updateSettings}
             onResetSettings={resetSettings}

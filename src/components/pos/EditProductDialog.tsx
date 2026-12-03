@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { categories } from '@/data/sampleData';
+import { useCategories } from '@/contexts/CategoriesContext';
 import { Product } from '@/types/pos';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -38,6 +38,9 @@ export function EditProductDialog({ open, onOpenChange, product, onUpdateProduct
     lowStockAlert: '10',
     taxRate: '0.19',
   });
+
+  const { productCategories } = useCategories();
+  const categories = productCategories.filter(c => c.is_active || c.id === formData.category);
 
   useEffect(() => {
     if (product) {

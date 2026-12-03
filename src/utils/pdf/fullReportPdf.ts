@@ -9,6 +9,7 @@ export interface FullReportPdfInput {
   sales: Sale[];
   purchases: Purchase[];
   expenses: Expense[];
+  expenseCategories?: typeof EXPENSE_CATEGORIES;
 }
 
 const L = {
@@ -135,7 +136,7 @@ function buildHtml(input: FullReportPdfInput) {
   ]);
 
   const catLabels = Object.fromEntries(
-    EXPENSE_CATEGORIES.map(c => [c.id, language === 'ar' ? c.label : c.labelFr])
+    (input.expenseCategories ?? EXPENSE_CATEGORIES).map(c => [c.id, language === 'ar' ? c.label : c.labelFr])
   );
   const expenseRows = expenses.map(e => [
     new Date(e.date).toLocaleDateString('fr-TN'),

@@ -168,6 +168,40 @@ export type Database = {
         }
         Relationships: []
       }
+      expense_categories: {
+        Row: {
+          icon: string
+          id: string
+          is_active: boolean
+          key: string
+          name_ar: string
+          name_fr: string
+          sort_order: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          icon?: string
+          id?: string
+          is_active?: boolean
+          key: string
+          name_ar: string
+          name_fr: string
+          sort_order?: number
+          user_id: string
+        }
+        Update: {
+          icon?: string
+          id?: string
+          is_active?: boolean
+          key?: string
+          name_ar?: string
+          name_fr?: string
+          sort_order?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       expenses: {
         Row: {
           amount: number
@@ -197,7 +231,15 @@ export type Database = {
           id?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "expenses_category_reference"
+            columns: ["user_id", "category"]
+            isOneToOne: false
+            referencedRelation: "expense_categories"
+            referencedColumns: ["user_id", "key"]
+          },
+        ]
       }
       internal_transfers: {
         Row: {
@@ -312,6 +354,40 @@ export type Database = {
           },
         ]
       }
+      product_categories: {
+        Row: {
+          icon: string
+          id: string
+          is_active: boolean
+          key: string
+          name_ar: string
+          name_fr: string
+          sort_order: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          icon?: string
+          id?: string
+          is_active?: boolean
+          key: string
+          name_ar: string
+          name_fr: string
+          sort_order?: number
+          user_id: string
+        }
+        Update: {
+          icon?: string
+          id?: string
+          is_active?: boolean
+          key?: string
+          name_ar?: string
+          name_fr?: string
+          sort_order?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           barcode: string | null
@@ -395,7 +471,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "products_category_reference"
+            columns: ["user_id", "category"]
+            isOneToOne: false
+            referencedRelation: "product_categories"
+            referencedColumns: ["user_id", "key"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -976,6 +1060,7 @@ export type Database = {
         }
         Returns: Json
       }
+      seed_pos_categories: { Args: { p_user_id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "manager" | "cashier"

@@ -132,7 +132,7 @@ export interface Purchase {
 }
 
 // Expense types
-export type ExpenseCategory = 'electricity' | 'rent' | 'salaries' | 'supplies' | 'maintenance' | 'transport' | 'other';
+export type ExpenseCategory = string;
 
 export interface Expense {
   id: string;

@@ -4,9 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { Expense, EXPENSE_CATEGORIES } from '@/types/pos';
+import { Expense } from '@/types/pos';
 import { Wallet, Receipt, TrendingDown, PieChart } from 'lucide-react';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { useCategories } from '@/contexts/CategoriesContext';
+import { expenseCategoryTotals, categoryName } from '@/lib/categories';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 interface ExpensesReportProps {
@@ -18,7 +20,8 @@ interface ExpensesReportProps {
 const COLORS = ['#3b82f6', '#22c55e', '#f97316', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1'];
 
 export function ExpensesReport({ expenses, dateFrom, dateTo }: ExpensesReportProps) {
-  const { t, dir } = useLanguage();
+  const { t, dir, language } = useLanguage();
+  const { expense } = useCategories();
   const filteredExpenses = useMemo(() => {
     return expenses.filter(expense => {
       const expenseDate = new Date(expense.date);
@@ -36,12 +39,7 @@ export function ExpensesReport({ expenses, dateFrom, dateTo }: ExpensesReportPro
     const count = filteredExpenses.length;
     const averageExpense = count > 0 ? totalExpenses / count : 0;
     
-    const byCategory = EXPENSE_CATEGORIES.map(cat => ({
-      id: cat.id,
-      label: cat.label,
-      icon: cat.icon,
-      total: filteredExpenses.filter(e => e.category === cat.id).reduce((sum, e) => sum + e.amount, 0)
-    })).filter(c => c.total > 0);
+    const byCategory = expenseCategoryTotals(filteredExpenses, expense).map(c => ({ ...c, label: categoryName(c, language) })).filter(c => c.total > 0);
 
     return {
       totalExpenses,
@@ -49,7 +47,7 @@ export function ExpensesReport({ expenses, dateFrom, dateTo }: ExpensesReportPro
       averageExpense,
       byCategory
     };
-  }, [filteredExpenses]);
+  }, [filteredExpenses, expense, language]);
 
   const pieData = stats.byCategory.map((cat, index) => ({
     name: cat.label,
@@ -58,8 +56,8 @@ export function ExpensesReport({ expenses, dateFrom, dateTo }: ExpensesReportPro
   }));
 
   const getCategoryLabel = (categoryId: string) => {
-    const cat = EXPENSE_CATEGORIES.find(c => c.id === categoryId);
-    return cat ? `${cat.icon} ${cat.label}` : categoryId;
+    const cat = expense.find(c => c.key === categoryId);
+    return cat ? `${cat.icon} ${categoryName(cat, language)}` : categoryId;
   };
 
   return (

@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { AppSettings } from '@/hooks/useSettings';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
+import { CategoryManager } from './CategoryManager';
 import { AppUpdateCard } from './AppUpdateCard';
 import {
   AlertDialog,
@@ -25,6 +26,8 @@ import {
 } from "@/components/ui/alert-dialog";
 
 interface SettingsTabProps {
+  productCategoryCounts?: Record<string, number>;
+  expenseCategoryCounts?: Record<string, number>;
   settings: AppSettings;
   onUpdateSettings: (updates: Partial<AppSettings>) => void;
   onResetSettings: () => void;
@@ -33,7 +36,7 @@ interface SettingsTabProps {
   onImportBackup?: (file: File, onProgress?: (progress: number, message: string) => void) => Promise<void>;
 }
 
-export function SettingsTab({ settings, onUpdateSettings, onResetSettings, onFactoryReset, onExportBackup, onImportBackup }: SettingsTabProps) {
+export function SettingsTab({ productCategoryCounts, expenseCategoryCounts, settings, onUpdateSettings, onResetSettings, onFactoryReset, onExportBackup, onImportBackup }: SettingsTabProps) {
   const { t, language, setLanguage, isRTL } = useLanguage();
   const [localSettings, setLocalSettings] = useState<AppSettings>(settings);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -85,6 +88,7 @@ export function SettingsTab({ settings, onUpdateSettings, onResetSettings, onFac
   return (
     <div className="p-4 pb-24 space-y-4 overflow-y-auto max-h-[calc(100vh-140px)]">
       <AppUpdateCard />
+      <CategoryManager productCounts={productCategoryCounts} expenseCounts={expenseCategoryCounts} />
 
       {/* Language */}
       <Card>

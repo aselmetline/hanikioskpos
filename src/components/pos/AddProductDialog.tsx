@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { categories } from '@/data/sampleData';
+import { useCategories } from '@/contexts/CategoriesContext';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -56,6 +56,9 @@ export function AddProductDialog({ open, onOpenChange, onAddProduct }: AddProduc
     taxRate: '0.19',
   });
 
+
+  const { productCategories } = useCategories();
+  const categories = productCategories.filter(c => c.is_active || c.id === formData.category);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

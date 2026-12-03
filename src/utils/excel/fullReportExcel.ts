@@ -6,10 +6,11 @@ interface FullReportInput {
   sales: Sale[];
   purchases: Purchase[];
   expenses: Expense[];
+  expenseCategories?: typeof EXPENSE_CATEGORIES;
 }
 
 /** Multi-sheet report export: summary, sales, top products, purchases, expenses. */
-export function exportFullReport({ periodLabel, sales, purchases, expenses }: FullReportInput) {
+export function exportFullReport({ periodLabel, sales, purchases, expenses, expenseCategories = EXPENSE_CATEGORIES }: FullReportInput) {
   const totalSales = sales.reduce((s, x) => s + x.total, 0);
   const cashSales = sales.filter(s => s.paymentMethod === 'cash').reduce((s, x) => s + x.total, 0);
   const creditSales = totalSales - cashSales;
@@ -73,7 +74,7 @@ export function exportFullReport({ periodLabel, sales, purchases, expenses }: Fu
   }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(purchaseRows), 'المشتريات');
 
-  const catLabels = Object.fromEntries(EXPENSE_CATEGORIES.map(c => [c.id, c.label]));
+  const catLabels = Object.fromEntries(expenseCategories.map(c => [c.id, c.label]));
   const expenseRows = expenses.map(e => ({
     'التاريخ': new Date(e.date).toLocaleDateString('fr-TN'),
     'التصنيف': catLabels[e.category] || e.category,

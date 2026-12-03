@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,10 +8,11 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Plus, Trash2, Receipt, TrendingDown } from 'lucide-react';
-import { Expense, ExpenseCategory, EXPENSE_CATEGORIES } from '@/types/pos';
+import { Expense, ExpenseCategory } from '@/types/pos';
 import { format } from 'date-fns';
 import { ar, fr } from 'date-fns/locale';
 import { DeleteConfirmDialog } from './DeleteConfirmDialog';
+import { useCategories } from '@/contexts/CategoriesContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 interface ExpensesTabProps {
@@ -30,12 +31,18 @@ export default function ExpensesTab({
   todayTotal,
 }: ExpensesTabProps) {
   const { t, language } = useLanguage();
+  const { expenseCategories } = useCategories();
+  const activeCategories = expenseCategories.filter(c => c.is_active);
   const dateLocale = language === 'fr' ? fr : ar;
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('other');
   const [description, setDescription] = useState('');
   const [expenseDate, setExpenseDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [deleteExpenseId, setDeleteExpenseId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!activeCategories.some(c => c.id === category)) setCategory(activeCategories[0]?.id ?? '');
+  }, [expenseCategories, category]);
 
   const handleDeleteConfirm = () => {
     if (deleteExpenseId) {
@@ -62,7 +69,7 @@ export default function ExpensesTab({
   };
 
   const getCategoryInfo = (cat: ExpenseCategory) => {
-    return EXPENSE_CATEGORIES.find(c => c.id === cat) || EXPENSE_CATEGORIES[6];
+    return expenseCategories.find(c => c.id === cat) || { id: cat, icon: '📋', label: cat, labelFr: cat };
   };
 
   return (
@@ -101,20 +108,20 @@ export default function ExpensesTab({
             <div className="space-y-2">
               <Label>{t('common.category')}</Label>
             <div className="grid grid-cols-4 gap-2">
-                {EXPENSE_CATEGORIES.map((cat) => (
-                  <button
+                {activeCategories.map((cat) => (
+                  <Button variant="ghost"
                     key={cat.id}
                     type="button"
                     onClick={() => setCategory(cat.id)}
-                    className={`p-2 rounded-lg border text-center transition-all ${
+                    className={`h-auto flex-col whitespace-normal p-2 rounded-lg border text-center transition-all ${
                       category === cat.id
                         ? 'bg-primary text-primary-foreground border-primary'
                         : 'bg-card border-border hover:border-primary/50'
                     }`}
                   >
                     <span className="text-lg block">{cat.icon}</span>
-                    <span className="text-xs">{t(`expenses.categories.${cat.id}`)}</span>
-                  </button>
+                    <span className="text-xs">{language === 'ar' ? cat.label : cat.labelFr}</span>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -156,7 +163,7 @@ export default function ExpensesTab({
               />
             </div>
 
-            <Button type="submit" className="w-full" size="lg">
+            <Button type="submit" className="w-full" size="lg" disabled={!category || activeCategories.length === 0}>
               <Plus className="w-5 h-5 ml-2" />
               {t('expenses.addExpense')}
             </Button>
@@ -195,7 +202,7 @@ export default function ExpensesTab({
                         <TableCell>
                           <Badge variant="outline" className="gap-1">
                             <span>{catInfo.icon}</span>
-                            {t(`expenses.categories.${catInfo.id}`)}
+                            {language === 'ar' ? catInfo.label : catInfo.labelFr}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">

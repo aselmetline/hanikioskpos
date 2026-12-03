@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { startOfDay, endOfDay, subDays, startOfMonth, format } from 'date-fns';
 import { Sale, Product, Customer } from '@/types/pos';
-import { categories } from '@/data/sampleData';
+import { useCategories } from '@/contexts/CategoriesContext';
 import { CURRENCY } from '@/data/sampleData';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Card, CardContent } from '@/components/ui/card';
@@ -25,6 +25,7 @@ type Period = 'today' | 'last7' | 'month' | 'all';
 
 export function ProfitCenter({ sales, products, customers, supplierDebts, cashBalance }: Props) {
   const { language, dir } = useLanguage();
+  const { productCategories: categories } = useCategories();
   const ar = language === 'ar';
   const L = (a: string, f: string) => (ar ? a : f);
   const money = (v: number) => `${v.toFixed(3)} ${CURRENCY}`;
@@ -62,7 +63,7 @@ export function ProfitCenter({ sales, products, customers, supplierDebts, cashBa
       default: return [];
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report, periodSales, products, customers, ar]);
+  }, [report, periodSales, products, customers, ar, categories]);
 
   const cap = useMemo(() => capital(products), [products]);
   const receivables = customers.reduce((s, c) => s + Math.max(0, c.creditBalance), 0);

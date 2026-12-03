@@ -4,3 +4,7 @@
 - Store the unit on sale and purchase items so historical receipts retain the measurement unit.
 - Expose completed sales for totals and all sales for the invoice ledger; cancelled invoices must remain auditable without contributing to revenue.
 - Reverse sales only through the role-checked cancel_sale transaction with persisted loyalty and cash snapshots; never infer historic points from current settings or silently clamp paid debts/spent points.
+
+- Load product and expense categories through the shared per-user CategoriesProvider; retain stable legacy keys so renames never rewrite historical records.
+- Protect category management with owner-scoped manager/admin RLS and composite references; register unknown import keys automatically to keep existing ingestion clients compatible.
+- Cache category dictionaries by authenticated user; inactive categories remain available for historical labels and totals but are omitted from new-entry selectors.

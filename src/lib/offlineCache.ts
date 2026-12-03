@@ -8,7 +8,7 @@ const DB_NAME = 'hani_pos_offline';
 const DB_VERSION = 1;
 const STORE = 'cache';
 
-export type CacheKey = 'products' | 'customers' | 'settings';
+export type CacheKey = 'products' | 'customers' | 'settings' | 'categories' | 'expenses';
 
 interface CacheEnvelope<T> {
   key: string;

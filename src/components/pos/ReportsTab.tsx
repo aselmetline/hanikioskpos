@@ -5,7 +5,7 @@ import {
   FileText, Loader2
 } from 'lucide-react';
 
-import { Sale, Purchase, Expense, EXPENSE_CATEGORIES } from '@/types/pos';
+import { Sale, Purchase, Expense } from '@/types/pos';
 import { CURRENCY } from '@/data/sampleData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -28,6 +28,8 @@ import { exportFullReport } from '@/utils/excel/fullReportExcel';
 import { exportFullReportPdf, shareFullReportPdf } from '@/utils/pdf/fullReportPdf';
 import { toast } from 'sonner';
 
+import { useCategories } from '@/contexts/CategoriesContext';
+import { expenseCategoryTotals } from '@/lib/categories';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { VatReport } from './reports/VatReport';
 
@@ -54,6 +56,7 @@ function Delta({ value }: { value: number | null }) {
 
 export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
   const { t, language, dir } = useLanguage();
+  const { expense, expenseCategories } = useCategories();
   const dateLocale = language === 'ar' ? ar : fr;
   const [period, setPeriod] = useState<PeriodKey>('today');
   const [customFrom, setCustomFrom] = useState<Date>(subDays(new Date(), 6));
@@ -169,10 +172,7 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
       .map(([rate, value], i) => ({ name: `${(Number(rate) * 100).toFixed(0)}%`, value: Number(value.toFixed(3)), color: CHART_COLORS[i % CHART_COLORS.length] }));
   }, [cur.sales]);
 
-  const expensesByCategory = EXPENSE_CATEGORIES.map(cat => ({
-    ...cat,
-    total: cur.expenses.filter(e => e.category === cat.id).reduce((s, e) => s + e.amount, 0),
-  })).filter(cat => cat.total > 0);
+  const expensesByCategory = expenseCategoryTotals(cur.expenses, expense).map(c => ({ ...c, label: c.name_ar, labelFr: c.name_fr })).filter(c => c.total > 0);
 
   const expensePieData = expensesByCategory.map((cat, i) => ({
     name: language === 'ar' ? cat.label : cat.labelFr,
@@ -190,7 +190,7 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
       toast.error(t('reportsX.noDataExport'));
       return;
     }
-    exportFullReport({ periodLabel, sales: cur.sales, purchases: cur.purchases, expenses: cur.expenses });
+    exportFullReport({ periodLabel, sales: cur.sales, purchases: cur.purchases, expenses: cur.expenses, expenseCategories });
     toast.success(t('reportsX.fullExported'));
   };
 
@@ -222,6 +222,7 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
     sales: cur.sales,
     purchases: cur.purchases,
     expenses: cur.expenses,
+    expenseCategories,
   });
 
   const handleExportPdf = async () => {
