@@ -11,6 +11,6 @@
 - [ ] Test reversal in rolled-back fixtures and verify the signed-in report.
 
 # Dynamic categories
-- [ ] Preserve existing product and expense categories with protected management and reference-safe deletion.
-- [ ] Add bilingual settings management and integrate selectors, reports, offline category cache and backups.
+- [x] Preserve existing product and expense categories with protected management and reference-safe deletion.
+- [x] Add bilingual settings management and integrate selectors, reports, offline category cache and backups.
 - [ ] Test category rules and verify signed-in add/edit/delete flows on mobile and desktop.
