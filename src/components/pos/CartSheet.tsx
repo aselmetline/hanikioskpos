@@ -1,3 +1,5 @@
+import { FinancialServiceDetails } from './FinancialServiceDetails';
+import { isFinancialService } from '@/lib/financialService';
 import { QuantityInput } from './QuantityInput';
 import { addQuantity, formatQuantity } from '@/lib/quantity';
 import { Button } from '@/components/ui/button';
@@ -252,12 +254,13 @@ export function CartSheet({
                 <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex-1 min-w-[130px]">
                   <h4 className="font-bold truncate">{item.product.nameAr}</h4>
+                  <FinancialServiceDetails item={item} />
                   <p className="text-sm text-muted-foreground">
                     {item.product.isOpenPrice
                       ? `${t('sell.openPrice')} — ${item.product.price.toFixed(3)} ${CURRENCY}`
                       : `${formatQuantity(item.quantity)} ${item.product.unit} × ${item.product.price.toFixed(3)} ${CURRENCY}`}
                   </p>
-                  {!item.product.isOpenPrice && (
+                  {!item.product.isOpenPrice && !isFinancialService(item.product) && (
                     <p className={`text-xs font-bold ${
                       item.product.stock - item.quantity <= 0 ? 'text-destructive' : 'text-muted-foreground'
                     }`}>
@@ -266,7 +269,7 @@ export function CartSheet({
                   )}
                 </div>
                 
-                {!item.product.isOpenPrice && (
+                {!item.product.isOpenPrice && !isFinancialService(item.product) && (
                   <div className="flex items-center gap-2">
                     <Button variant="ghost" size="icon"
                       onClick={() => onUpdateQuantity(item.product.id, Math.max(0.001, addQuantity(item.quantity, -1)))}
@@ -304,7 +307,7 @@ export function CartSheet({
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  {onUpdateItemDiscount && (
+                  {onUpdateItemDiscount && !isFinancialService(item.product) && (
                     <button
                       onClick={() => openLineDiscount(item.product.id)}
                       className={`w-8 h-8 rounded-lg flex items-center justify-center ${item.discount > 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'}`}
@@ -323,7 +326,7 @@ export function CartSheet({
                 </div>
                 </div>
 
-                {onSetItemTier && !item.product.isOpenPrice && (item.product.price2 || item.product.price3) && (
+                {onSetItemTier && !item.product.isOpenPrice && !isFinancialService(item.product) && (item.product.price2 || item.product.price3) && (
                   <div className="flex gap-1 pt-1" role="group" aria-label={t('sell.priceTier')}>
                     {([1, 2, 3] as const).map((tier) => {
                       const price = tier === 1 ? (item.basePrice ?? item.product.price) : tier === 2 ? item.product.price2 : item.product.price3;

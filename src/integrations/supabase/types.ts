@@ -397,6 +397,7 @@ export type Database = {
           has_sub_units: boolean
           id: string
           image_url: string | null
+          is_financial_service: boolean
           is_open_price: boolean
           loose_stock: number
           low_stock_alert: number
@@ -425,6 +426,7 @@ export type Database = {
           has_sub_units?: boolean
           id?: string
           image_url?: string | null
+          is_financial_service?: boolean
           is_open_price?: boolean
           loose_stock?: number
           low_stock_alert?: number
@@ -452,6 +454,7 @@ export type Database = {
           has_sub_units?: boolean
           id?: string
           image_url?: string | null
+          is_financial_service?: boolean
           is_open_price?: boolean
           loose_stock?: number
           low_stock_alert?: number
@@ -602,8 +605,10 @@ export type Database = {
       }
       sale_items: {
         Row: {
+          commission_amount: number | null
           discount: number
           id: string
+          is_financial_service: boolean
           is_sub_unit: boolean
           price: number
           product_id: string | null
@@ -612,13 +617,16 @@ export type Database = {
           quantity: number
           quantity_decimal: number | null
           sale_id: string
+          service_amount: number | null
           tax_rate: number
           total: number
         }
         ComputedFields: never
         Insert: {
+          commission_amount?: number | null
           discount?: number
           id?: string
+          is_financial_service?: boolean
           is_sub_unit?: boolean
           price: number
           product_id?: string | null
@@ -627,12 +635,15 @@ export type Database = {
           quantity?: number
           quantity_decimal?: number | null
           sale_id: string
+          service_amount?: number | null
           tax_rate?: number
           total?: number
         }
         Update: {
+          commission_amount?: number | null
           discount?: number
           id?: string
+          is_financial_service?: boolean
           is_sub_unit?: boolean
           price?: number
           product_id?: string | null
@@ -641,6 +652,7 @@ export type Database = {
           quantity?: number
           quantity_decimal?: number | null
           sale_id?: string
+          service_amount?: number | null
           tax_rate?: number
           total?: number
         }

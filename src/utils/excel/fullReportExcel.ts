@@ -1,3 +1,4 @@
+import { servicePrincipalTotal } from '@/lib/financialService';
 import * as XLSX from 'xlsx';
 import { Sale, Purchase, Expense, EXPENSE_CATEGORIES } from '@/types/pos';
 
@@ -17,7 +18,7 @@ export function exportFullReport({ periodLabel, sales, purchases, expenses, expe
   const totalTax = sales.reduce((s, x) => s + (x.tax || 0), 0);
   const totalPurchases = purchases.reduce((s, x) => s + x.total, 0);
   const totalExpenses = expenses.reduce((s, x) => s + x.amount, 0);
-  const netProfit = totalSales - totalPurchases - totalExpenses;
+  const netProfit = totalSales - totalPurchases - totalExpenses - servicePrincipalTotal(sales);
 
   const wb = XLSX.utils.book_new();
 

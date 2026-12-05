@@ -1,3 +1,4 @@
+import { isFinancialService } from '@/lib/financialService';
 import { Plus } from 'lucide-react';
 import { Product } from '@/types/pos';
 import { CURRENCY } from '@/data/sampleData';
@@ -17,7 +18,8 @@ interface ProductCardProps {
 
 export function ProductCard({ product, onAdd, inCart = 0, inCartPieces = 0, onAddPiece }: ProductCardProps) {
   const t = useT();
-  const isOpenPrice = !!product.isOpenPrice;
+  const service = isFinancialService(product);
+  const isOpenPrice = !!product.isOpenPrice || service;
   const split = !isOpenPrice && hasSubUnits(product) && !!onAddPiece;
   const count = product.subUnitsCount ?? 0;
 
@@ -63,7 +65,7 @@ export function ProductCard({ product, onAdd, inCart = 0, inCartPieces = 0, onAd
                       : 'bg-success/10 text-success'
               }`}>
                 {isOpenPrice
-                  ? t('sell.openPrice')
+                  ? (service ? t('financialService.title') : t('sell.openPrice'))
                   : isOutOfStock ? t('sell.outOfStock') : `${t('sell.remaining')}: ${stockLabel}`}
               </div>
             </div>

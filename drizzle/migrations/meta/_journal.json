@@ -92,6 +92,13 @@
       "when": 1796285754267,
       "tag": "0012_dynamic_product_expense_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796458575499,
+      "tag": "0013_financial_service_commissions",
+      "breakpoints": true
     }
   ]
 }

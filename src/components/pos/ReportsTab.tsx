@@ -1,3 +1,4 @@
+import { servicePrincipalTotal } from '@/lib/financialService';
 import { useMemo, useState } from 'react';
 import {
   BarChart3, TrendingUp, TrendingDown, Banknote, CreditCard, Share2, ShoppingBag, Receipt,
@@ -102,6 +103,7 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
   const agg = (d: ReturnType<typeof pick>) => {
     const totalSales = d.sales.reduce((s, x) => s + x.total, 0);
     const totalPurchases = d.purchases.reduce((s, x) => s + x.total, 0);
+    const servicePrincipal = servicePrincipalTotal(d.sales);
     const totalExpenses = d.expenses.reduce((s, x) => s + x.amount, 0);
     return {
       totalSales,
@@ -109,8 +111,9 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
       creditSales: d.sales.filter(s => s.paymentMethod === 'credit').reduce((s, x) => s + x.total, 0),
       totalPurchases,
       totalExpenses,
-      totalCosts: totalPurchases + totalExpenses,
-      netProfit: totalSales - totalPurchases - totalExpenses,
+      servicePrincipal,
+      totalCosts: totalPurchases + totalExpenses + servicePrincipal,
+      netProfit: totalSales - totalPurchases - totalExpenses - servicePrincipal,
       count: d.sales.length,
       avgTicket: d.sales.length ? totalSales / d.sales.length : 0,
     };
@@ -127,13 +130,14 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
     return days.map(day => {
       const dayStart = startOfDay(day), dayEnd = endOfDay(day);
       const s = sales.filter(x => inRange(x.createdAt, dayStart, dayEnd)).reduce((a, x) => a + x.total, 0);
+      const servicePrincipal = servicePrincipalTotal(sales.filter(x => inRange(x.createdAt, dayStart, dayEnd)));
       const pu = purchases.filter(x => inRange(x.invoiceDate, dayStart, dayEnd)).reduce((a, x) => a + x.total, 0);
       const ex = expenses.filter(x => inRange(x.date, dayStart, dayEnd)).reduce((a, x) => a + x.amount, 0);
       return {
         day: format(day, spanDays > 8 ? 'dd/MM' : 'EEE', { locale: dateLocale }),
         sales: Number(s.toFixed(3)),
-        costs: Number((pu + ex).toFixed(3)),
-        profit: Number((s - pu - ex).toFixed(3)),
+        costs: Number((pu + ex + servicePrincipal).toFixed(3)),
+        profit: Number((s - pu - ex - servicePrincipal).toFixed(3)),
       };
     });
   }, [start, end, sales, purchases, expenses, spanDays, dateLocale]);
@@ -614,6 +618,9 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
                 <span className="text-destructive font-medium">-{c.totalExpenses.toFixed(3)}</span>
                 <span className="text-muted-foreground">{t('reportsX.expenses')}</span>
               </div>
+              {c.servicePrincipal > 0 && <div className="flex justify-between items-center">
+                <span className="text-destructive font-medium">-{c.servicePrincipal.toFixed(3)}</span><span className="text-muted-foreground">{t('financialService.principal')}</span>
+              </div>}
               <div className="border-t pt-2 mt-2 flex justify-between items-center">
                 <span className={`font-bold text-lg ${c.netProfit >= 0 ? 'text-success' : 'text-destructive'}`}>
                   {c.netProfit >= 0 ? '+' : ''}{money(c.netProfit)}

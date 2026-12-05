@@ -1,3 +1,4 @@
+import { isFinancialService, serviceAmounts, serviceProductId } from '@/lib/financialService';
 import { completedSales } from '@/lib/saleStatus';
 import { triggerRevalidate, subscribeRevalidate } from '@/lib/cacheRevalidate';
 import { baseId, isSubId, SUB_SUFFIX } from '@/lib/subUnits';
@@ -36,9 +37,11 @@ export const useSales = () => {
       } else {
         const mappedSales: Sale[] = data.map(s => ({
           id: s.id,
-          items: (s.sale_items || []).map((item: { product_id: string | null; product_name: string; price: number; quantity: number; quantity_decimal?: number; product_unit?: string; is_sub_unit?: boolean; discount: number; tax_rate?: number }) => ({
+          items: (s.sale_items || []).map((item: { product_id: string | null; product_name: string; price: number; quantity: number; quantity_decimal?: number; product_unit?: string; is_sub_unit?: boolean; discount: number; tax_rate?: number; is_financial_service?: boolean; service_amount?: number | null; commission_amount?: number | null }) => ({
             product: {
               id: item.product_id ? item.product_id + (item.is_sub_unit ? SUB_SUFFIX : '') : '',
+              isFinancialService: !!item.is_financial_service,
+              cost: item.service_amount != null ? Number(item.service_amount) : undefined,
               name: item.product_name,
               nameAr: item.product_name,
               price: Number(item.price),
@@ -48,6 +51,8 @@ export const useSales = () => {
               lowStockAlert: 0,
               taxRate: item.tax_rate != null ? Number(item.tax_rate) : 0.19,
             },
+            serviceAmount: item.service_amount != null ? Number(item.service_amount) : undefined,
+            commissionAmount: item.commission_amount != null ? Number(item.commission_amount) : undefined,
             quantity: Number(item.quantity_decimal ?? item.quantity),
             discount: Number(item.discount)
           })),
@@ -105,7 +110,10 @@ export const useSales = () => {
     if (!user || items.length === 0) return null;
 
     const payload = items.map(item => ({
-      product_id: item.product.id ? baseId(item.product.id) : null,
+      product_id: item.product.id ? baseId(serviceProductId(item.product.id)) : null,
+      is_financial_service: isFinancialService(item.product),
+      service_amount: serviceAmounts(item).serviceAmount,
+      commission_amount: serviceAmounts(item).commissionAmount,
       sub_unit: isSubId(item.product.id || ''),
       product_name: item.product.nameAr || item.product.name,
       price: item.product.price,
@@ -148,7 +156,7 @@ export const useSales = () => {
       // Reflect the sold quantities on the locally cached stock right away.
       emitOfflineStockDeltas(
         items
-          .filter(i => !!i.product?.id && !isSubId(i.product.id))
+          .filter(i => !!i.product?.id && !isSubId(i.product.id) && !isFinancialService(i.product))
           .map(i => ({ productId: i.product.id, quantity: i.quantity })),
       );
       toast.success(tx('offline.saleQueued'));

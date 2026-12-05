@@ -1,3 +1,4 @@
+import { isFinancialService, serviceAmounts, serviceProductId } from './financialService';
 import { completedSales } from './saleStatus';
 import { baseId, isSubId, pieceCost } from '@/lib/subUnits';
 import type { Sale, Product, Customer } from '@/types/pos';
@@ -19,7 +20,8 @@ export interface ProfitRow {
 /** Direct margin = (sale price − purchase cost) × quantity. */
 export function lineFigures(item: Sale['items'][number], costOf: (id: string, name: string) => number) {
   const revenue = item.product.price * item.quantity - (item.discount || 0);
-  const cost = costOf(item.product.id, item.product.name) * item.quantity;
+  const principal = serviceAmounts(item).serviceAmount;
+  const cost = (principal ?? costOf(item.product.id, item.product.name)) * item.quantity;
   return { revenue, cost, profit: revenue - cost };
 }
 
@@ -58,9 +60,9 @@ export function byProduct(sales: Sale[], products: Product[], ar: boolean) {
   const pMap = new Map(products.map(p => [p.id, p]));
   const map = new Map<string, ProfitRow>();
   completedSales(sales).forEach(s => s.items.forEach(it => {
-    const p = pMap.get(it.product.id);
+    const p = pMap.get(serviceProductId(it.product.id));
     const label = p ? (ar ? p.nameAr || p.name : p.name) : it.product.name;
-    add(map, it.product.id || it.product.name, label, it.quantity, lineFigures(it, costOf));
+    add(map, serviceProductId(it.product.id) || it.product.name, label, it.quantity, lineFigures(it, costOf));
   }));
   return finalize(map);
 }
@@ -70,7 +72,7 @@ export function byCategory(sales: Sale[], products: Product[], catLabel: (id: st
   const pMap = new Map(products.map(p => [p.id, p]));
   const map = new Map<string, ProfitRow>();
   completedSales(sales).forEach(s => s.items.forEach(it => {
-    const cat = pMap.get(it.product.id)?.category || 'other';
+    const cat = pMap.get(serviceProductId(it.product.id))?.category || (it.product.isFinancialService ? 'services' : 'other');
     add(map, cat, catLabel(cat), it.quantity, lineFigures(it, costOf));
   }));
   return finalize(map);
@@ -104,7 +106,7 @@ export function byCustomer(sales: Sale[], products: Product[], customers: Custom
 
 export function capital(products: Product[]) {
   let costValue = 0, saleValue = 0, units = 0;
-  products.forEach(p => {
+  products.filter(p => !isFinancialService(p)).forEach(p => {
     const q = Math.max(0, p.stock);
     units += q; costValue += (p.cost ?? 0) * q; saleValue += p.price * q;
   });

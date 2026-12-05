@@ -14,3 +14,8 @@
 - [x] Preserve existing product and expense categories with protected management and reference-safe deletion.
 - [x] Add bilingual settings management and integrate selectors, reports, offline category cache and backups.
 - [ ] Test category rules and verify signed-in add/edit/delete flows on mobile and desktop.
+
+# Financial services
+- [ ] Persist service principal and commission; validate transactions and skip stock on sale/cancellation.
+- [ ] Add bilingual amount modal, distinct cart entries, offline support and receipt details.
+- [ ] Verify commission profit, cash totals, historical readback and signed-in flow.

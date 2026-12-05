@@ -1,3 +1,4 @@
+import { servicePrincipalTotal } from '@/lib/financialService';
 import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Sale, Purchase, Expense, CashBoxTransaction } from '@/types/pos';
@@ -50,7 +51,7 @@ export function StoreActivityReport({
     const totalSales = filteredSales.reduce((sum, s) => sum + s.total, 0);
     const totalPurchases = filteredPurchases.reduce((sum, p) => sum + p.total, 0);
     const totalExpenses = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
-    const netProfit = totalSales - totalPurchases - totalExpenses;
+    const netProfit = totalSales - totalPurchases - totalExpenses - servicePrincipalTotal(filteredSales);
     
     const salesCount = filteredSales.length;
     const purchasesCount = filteredPurchases.length;

@@ -17,6 +17,10 @@ export interface Product {
   taxRate?: number;
   /** Open-price product: cashier types the amount in TND at sale time */
   isOpenPrice?: boolean;
+  isFinancialService?: boolean;
+  /** Per-operation amounts on a cart product, persisted on sale items. */
+  serviceAmount?: number;
+  commissionAmount?: number;
   /** Sell by pack and by single piece (e.g. cigarette) */
   hasSubUnits?: boolean;
   subUnitName?: string;
@@ -27,6 +31,8 @@ export interface Product {
 }
 
 export interface CartItem {
+  serviceAmount?: number;
+  commissionAmount?: number;
   product: Product;
   quantity: number;
   discount: number;

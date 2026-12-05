@@ -35,6 +35,7 @@ export async function importFullBackup(
               price: parseFloat(String(r['السعر'] || 0)),
               cost: parseFloat(String(r['التكلفة'] || 0)),
               category: String(r['التصنيف'] || 'daily'),
+              is_financial_service: r['خدمة مالية'] === true || r['خدمة مالية'] === 'true',
               barcode: r['الباركود'] ? String(r['الباركود']) : null,
               stock_decimal: parseQuantity(String(r['الكمية'] || 0)),
               unit: String(r['الوحدة'] || 'قطعة'),
@@ -87,6 +88,9 @@ export async function importFullBackup(
                   if (matchingItems.length) {
                     const items = matchingItems.map(i => ({
                       sale_id: saleData.id,
+                      is_financial_service: i['خدمة مالية'] === true || i['خدمة مالية'] === 'true',
+                      service_amount: i['أصل الخدمة'] != null && i['أصل الخدمة'] !== '' ? parseQuantity(String(i['أصل الخدمة'])) : null,
+                      commission_amount: i['العمولة'] != null && i['العمولة'] !== '' ? parseQuantity(String(i['العمولة'])) : null,
                       product_name: String(i['المنتج'] || ''),
                       price: parseFloat(String(i['السعر'] || 0)),
                       quantity_decimal: parseQuantity(String(i['الكمية'] ?? 1)),

@@ -1,3 +1,5 @@
+import { FinancialServiceModal } from './FinancialServiceModal';
+import { isFinancialService, makeFinancialService, serviceProductId } from '@/lib/financialService';
 import { makeSubUnitProduct, SUB_SUFFIX } from '@/lib/subUnits';
 import { ShoppingBag, ScanLine, PauseCircle, PlayCircle, History, Trash2 } from 'lucide-react';
 import { Product, CartItem, Customer } from '@/types/pos';
@@ -95,6 +97,7 @@ export function SellTab({
   const t = useT();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [financialProduct, setFinancialProduct] = useState<Product | null>(null);
   const [openPriceProduct, setOpenPriceProduct] = useState<Product | null>(null);
   const [showParked, setShowParked] = useState(false);
   const [parked, setParked] = useState<ParkedCart[]>(() => {
@@ -140,6 +143,7 @@ export function SellTab({
 
   // Open-price products ask for the amount in TND before entering the cart.
   const handleProductSelect = (product: Product) => {
+    if (isFinancialService(product)) { setFinancialProduct(product); return; }
     if (product.isOpenPrice) {
       setOpenPriceProduct(product);
       return;
@@ -168,6 +172,7 @@ export function SellTab({
 
     const product = allProducts.find(p => p.barcode === code);
     if (product) {
+      if (isFinancialService(product)) { setFinancialProduct(product); return; }
       if (product.isOpenPrice) {
         setOpenPriceProduct(product);
         return;
@@ -214,7 +219,7 @@ export function SellTab({
                   key={product.id}
                   product={product}
                   onAdd={handleProductSelect}
-                  inCart={cartItems.find(i => i.product.id === product.id)?.quantity ?? 0}
+                  inCart={cartItems.filter(i => serviceProductId(i.product.id) === product.id).reduce((sum, i) => sum + i.quantity, 0)}
                   inCartPieces={cartItems.find(i => i.product.id === product.id + SUB_SUFFIX)?.quantity ?? 0}
                   onAddPiece={(p) => onAddToCart(makeSubUnitProduct(p))}
                 />
@@ -344,6 +349,11 @@ export function SellTab({
         onScan={handleBarcodeScan}
       />
 
+      {financialProduct && <FinancialServiceModal key={financialProduct.id} product={financialProduct} onClose={() => setFinancialProduct(null)}
+        onConfirm={(principal, commission) => {
+          onAddToCart(makeFinancialService(financialProduct, principal, commission, crypto.randomUUID()));
+          setFinancialProduct(null);
+        }} />}
       {/* Open-price amount entry */}
       <OpenAmountDialog
         open={!!openPriceProduct}

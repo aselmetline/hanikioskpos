@@ -1,3 +1,6 @@
+import { FinancialServiceDetails } from './FinancialServiceDetails';
+import { serviceAmounts } from '@/lib/financialService';
+import { Button } from '@/components/ui/button';
 import { formatQuantity } from '@/lib/quantity';
 import { Printer, Share2, Download } from 'lucide-react';
 import { CartItem, Customer } from '@/types/pos';
@@ -80,8 +83,9 @@ export function ReceiptPrinter({
 }: ReceiptPrinterProps) {
   const { t, language, dir } = useLanguage();
   const receiptRef = useRef<HTMLDivElement>(null);
-  const [printSize, setPrintSize] = useState<'a4' | '58mm'>('a4');
-  const is58 = printSize === '58mm';
+  const [printSize, setPrintSize] = useState<'a4' | '58mm' | '80mm'>('a4');
+  const is58 = printSize !== 'a4';
+  const thermalWidth = printSize === '80mm' ? '80mm' : '58mm';
   const [expanded, setExpanded] = useState(false);
   useEffect(() => { if (open) setExpanded(false); }, [open]);
   const now = new Date();
@@ -103,7 +107,7 @@ export function ReceiptPrinter({
     if (!receiptRef.current) return;
     const printWindow = window.open('', '_blank');
     if (printWindow) {
-      const pageRule = is58 ? '@page { size: 58mm auto; margin: 0; }' : '@page { size: A4; margin: 0; }';
+      const pageRule = is58 ? `@page { size: ${thermalWidth} auto; margin: 0; }` : '@page { size: A4; margin: 0; }';
       printWindow.document.write(`
         <!DOCTYPE html><html dir="${dir}"><head><meta charset="UTF-8">
         <title>${t('common.receipt')} - ${displayInvoice}</title>
@@ -112,7 +116,7 @@ export function ReceiptPrinter({
           ${pageRule}
           * { margin: 0; padding: 0; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           body { font-family: 'Cairo', sans-serif; direction: ${dir}; background: #FAFAF7; }
-          .receipt-58mm { width: 58mm !important; min-height: 0 !important; box-shadow: none !important; transform: none !important; }
+          .receipt-58mm { width: ${thermalWidth} !important; min-height: 0 !important; box-shadow: none !important; transform: none !important; }
           .receipt-58mm * { font-size: 10px !important; }
           .receipt-58mm h1 { font-size: 13px !important; }
           .receipt-58mm h2 { font-size: 14px !important; }
@@ -135,7 +139,12 @@ ${language === 'fr' ? kioskNameFr : kioskName}
 ${t('receipt.invoiceNumber')}: ${displayInvoice}
 ${format(now, 'dd/MM/yyyy HH:mm')}
 ${'─'.repeat(20)}
-${items.map(item => `${productLabel(item)} x${formatQuantity(item.quantity)} ${item.product.unit} = ${(item.product.price * item.quantity).toFixed(3)}`).join('\n')}
+${items.map(item => {
+  const amounts = serviceAmounts(item);
+  const detail = amounts.serviceAmount != null && amounts.commissionAmount != null
+    ? `\n${t('financialService.principal')}: ${amounts.serviceAmount.toFixed(3)} TND\n${t('financialService.commission')}: ${amounts.commissionAmount.toFixed(3)} TND\n${t('financialService.total')}: ${item.product.price.toFixed(3)} TND` : '';
+  return `${productLabel(item)} x${formatQuantity(item.quantity)} ${item.product.unit} = ${(item.product.price * item.quantity).toFixed(3)}${detail}`;
+}).join('\n')}
 ${'─'.repeat(20)}
 ${t('receipt.subtotal')}: ${subtotal.toFixed(3)} ${CURRENCY}
 ${discount > 0 ? `${t('receipt.discount')}: -${discount.toFixed(3)} ${CURRENCY}\n` : ''}${taxEnabled ? `${t('receipt.tax')} (${(taxRate * 100).toFixed(0)}%): ${tax.toFixed(3)} ${CURRENCY}\n` : ''}${t('receipt.total')}: ${total.toFixed(3)} ${CURRENCY}
@@ -212,10 +221,11 @@ ${t('receipt.thankYou')}
               <button
                 type="button"
                 onClick={() => setPrintSize('58mm')}
-                className={`flex items-center gap-1 px-3 py-1 text-xs font-semibold transition-colors ${is58 ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground hover:bg-muted'}`}
+                className={`flex items-center gap-1 px-3 py-1 text-xs font-semibold transition-colors ${printSize === '58mm' ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground hover:bg-muted'}`}
               >
                 <ReceiptIcon className="w-3.5 h-3.5" /> 58mm
               </button>
+              <Button type="button" size="sm" variant={printSize === '80mm' ? 'default' : 'ghost'} onClick={() => setPrintSize('80mm')}><ReceiptIcon className="w-3.5 h-3.5 me-1" />80mm</Button>
             </div>
           </div>
         </DialogHeader>
@@ -228,7 +238,7 @@ ${t('receipt.thankYou')}
             fontFamily: "'Cairo', sans-serif",
             background: PAPER,
             color: INK,
-            width: is58 ? '58mm' : '210mm',
+            width: is58 ? thermalWidth : '210mm',
             minHeight: is58 ? '0' : '297mm',
             margin: '0 auto',
             position: 'relative',
@@ -248,7 +258,7 @@ ${t('receipt.thankYou')}
           <div style={{ height: '4px', background: GOLD, marginTop: '4px' }} />
 
           <style>{`
-            .receipt-58mm { width: 58mm !important; min-height: 0 !important; box-shadow: none !important; transform: none !important; }
+            .receipt-58mm { width: ${thermalWidth} !important; min-height: 0 !important; box-shadow: none !important; transform: none !important; }
             .receipt-58mm h1 { font-size: 13px !important; }
             .receipt-58mm h2 { font-size: 15px !important; letter-spacing: 0.05em !important; }
             .receipt-58mm h3 { font-size: 10px !important; }
@@ -345,7 +355,7 @@ ${t('receipt.thankYou')}
               <div style={{ fontSize: '13px' }}>
                 {items.map((item, idx) => (
                   <div key={idx} data-receipt-table-row style={{ display: 'grid', gridTemplateColumns: '3fr 1fr 1.5fr 2fr', gap: '16px', padding: '14px 0', borderBottom: '1px solid rgba(10,20,40,0.1)', alignItems: 'center' }}>
-                    <div style={{ fontWeight: 600 }}>{productLabel(item)}</div>
+                    <div style={{ fontWeight: 600 }}>{productLabel(item)}<FinancialServiceDetails item={item} /></div>
                     <div style={{ textAlign: 'center', fontWeight: 600 }}>{formatQuantity(item.quantity)} {item.product.unit}</div>
                     <div data-col-price style={{ textAlign: dir === 'rtl' ? 'right' : 'left' }} dir="ltr">{item.product.price.toFixed(3)}</div>
                     <div style={{ textAlign: dir === 'rtl' ? 'right' : 'left', fontWeight: 600 }} dir="ltr">{(item.product.price * item.quantity).toFixed(3)}</div>

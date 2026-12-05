@@ -4,6 +4,13 @@
 export type Language = 'ar' | 'fr';
 
 export const translations = {
+  financialService: {
+    title: { ar: 'خدمة مالية', fr: 'Service financier' },
+    principal: { ar: 'مبلغ الفاتورة / أصل الخدمة', fr: 'Montant de la facture / principal' },
+    commission: { ar: 'مصاريف الخدمة / العمولة', fr: 'Frais de service / commission' },
+    total: { ar: 'الإجمالي الواجب قبضه', fr: 'Total à encaisser' },
+    confirm: { ar: 'تأكيد وإضافة للسلة', fr: 'Confirmer et ajouter au panier' },
+  },
   // ===== Sale cancellation =====
   cancelSale: {
     paperWidth: { ar: 'عرض الورق', fr: 'Largeur du papier' },

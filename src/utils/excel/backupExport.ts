@@ -21,7 +21,7 @@ export async function exportFullBackup(userId: string, onProgress?: ProgressCall
   if (products?.length) {
     const sheet = XLSX.utils.json_to_sheet(products.map(p => ({
       'الاسم بالعربية': p.name_ar, 'الاسم بالإنجليزية': p.name, 'السعر': p.price,
-      'التكلفة': p.cost || 0, 'التصنيف': p.category, 'الباركود': p.barcode || '',
+      'خدمة مالية': p.is_financial_service || false, 'التكلفة': p.cost || 0, 'التصنيف': p.category, 'الباركود': p.barcode || '',
       'الكمية': p.stock_decimal ?? p.stock, 'الوحدة': p.unit, 'تنبيه المخزون': p.low_stock_alert_decimal ?? p.low_stock_alert
     })));
     XLSX.utils.book_append_sheet(workbook, sheet, 'المنتجات');
@@ -60,6 +60,7 @@ export async function exportFullBackup(userId: string, onProgress?: ProgressCall
     );
     if (saleItems?.length) {
       const itemSheet = XLSX.utils.json_to_sheet(saleItems.map(i => ({
+        'خدمة مالية': i.is_financial_service || false, 'أصل الخدمة': i.service_amount, 'العمولة': i.commission_amount,
         'معرف البيع': i.sale_id, 'المنتج': i.product_name, 'السعر': i.price,
         'الكمية': i.quantity_decimal ?? i.quantity, 'الوحدة': i.product_unit || '', 'الخصم': i.discount, 'الإجمالي': i.total
       })));

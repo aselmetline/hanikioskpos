@@ -1,3 +1,4 @@
+import { servicePrincipalTotal } from '@/lib/financialService';
 import { Sale, Purchase, Expense, EXPENSE_CATEGORIES } from '@/types/pos';
 import { exportElementToA4PDF } from '@/utils/pdfPaginate';
 
@@ -77,7 +78,7 @@ function buildHtml(input: FullReportPdfInput) {
   const totalTax = sales.reduce((s, x) => s + (x.tax || 0), 0);
   const totalPurchases = purchases.reduce((s, x) => s + x.total, 0);
   const totalExpenses = expenses.reduce((s, x) => s + x.amount, 0);
-  const netProfit = totalSales - totalPurchases - totalExpenses;
+  const netProfit = totalSales - totalPurchases - totalExpenses - servicePrincipalTotal(sales);
   const margin = totalSales ? (netProfit / totalSales) * 100 : 0;
 
   const kpi = (label: string, value: string, accent?: string) => `

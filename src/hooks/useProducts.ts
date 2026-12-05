@@ -1,3 +1,4 @@
+import { isFinancialService } from '@/lib/financialService';
 import { addQuantity, roundQuantity } from '@/lib/quantity';
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { Product } from '@/types/pos';
@@ -31,6 +32,7 @@ function snapshotBase(product: Product, dbUpdates: Record<string, unknown>) {
     low_stock_alert_decimal: product.lowStockAlert,
     tax_rate: product.taxRate ?? 0.19,
     is_open_price: product.isOpenPrice ?? false,
+    is_financial_service: product.isFinancialService ?? false,
   };
   const base: Record<string, unknown> = {};
   Object.keys(dbUpdates).forEach(k => { base[k] = map[k]; });
@@ -125,6 +127,7 @@ export function useProducts() {
           lowStockAlert: Number(p.low_stock_alert_decimal ?? p.low_stock_alert),
           taxRate: p.tax_rate != null ? Number(p.tax_rate) : 0.19,
           isOpenPrice: !!p.is_open_price,
+          isFinancialService: !!p.is_financial_service,
           hasSubUnits: !!p.has_sub_units,
           subUnitName: p.sub_unit_name || undefined,
           subUnitsCount: p.sub_units_count ?? undefined,
@@ -191,6 +194,7 @@ export function useProducts() {
         low_stock_alert_decimal: product.lowStockAlert,
         tax_rate: product.taxRate ?? 0.19,
         is_open_price: product.isOpenPrice ?? false,
+        is_financial_service: product.isFinancialService ?? false,
         has_sub_units: product.hasSubUnits ?? false,
         sub_unit_name: product.subUnitName ?? 'سيجارة',
         sub_units_count: product.subUnitsCount ?? 20,
@@ -222,6 +226,7 @@ export function useProducts() {
       lowStockAlert: Number(data.low_stock_alert_decimal ?? data.low_stock_alert),
       taxRate: data.tax_rate != null ? Number(data.tax_rate) : 0.19,
       isOpenPrice: !!data.is_open_price,
+      isFinancialService: !!data.is_financial_service,
       hasSubUnits: !!data.has_sub_units,
       subUnitName: data.sub_unit_name || undefined,
       subUnitsCount: data.sub_units_count ?? undefined,
@@ -249,6 +254,7 @@ export function useProducts() {
     if (updates.unit !== undefined) dbUpdates.unit = updates.unit;
     if (updates.lowStockAlert !== undefined) dbUpdates.low_stock_alert_decimal = roundQuantity(updates.lowStockAlert);
     if (updates.taxRate !== undefined) dbUpdates.tax_rate = updates.taxRate;
+    if (updates.isFinancialService !== undefined) dbUpdates.is_financial_service = updates.isFinancialService;
     if (updates.isOpenPrice !== undefined) dbUpdates.is_open_price = updates.isOpenPrice;
     if (updates.hasSubUnits !== undefined) dbUpdates.has_sub_units = updates.hasSubUnits;
     if (updates.subUnitName !== undefined) dbUpdates.sub_unit_name = updates.subUnitName;
@@ -371,7 +377,7 @@ export function useProducts() {
   }, [products, user]);
 
   const lowStockProducts = useMemo(() => {
-    return products.filter(p => p.stock <= p.lowStockAlert && p.lowStockAlert > 0);
+    return products.filter(p => !isFinancialService(p) && p.stock <= p.lowStockAlert && p.lowStockAlert > 0);
   }, [products]);
 
   return {

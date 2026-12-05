@@ -1,3 +1,4 @@
+import { isFinancialService } from '@/lib/financialService';
 import { addQuantity, roundQuantity } from '@/lib/quantity';
 import { useState, useCallback, useMemo } from 'react';
 import { CartItem, Product } from '@/types/pos';
@@ -8,7 +9,9 @@ export function useCart(defaultTaxRate: number = 0.19, taxEnabled: boolean = tru
 
   const addItem = useCallback((product: Product, quantity: number = 1) => {
     if (!Number.isFinite(quantity) || quantity <= 0) return;
-    quantity = roundQuantity(Math.min(quantity, product.stock));
+    const service = isFinancialService(product);
+    quantity = service ? 1 : roundQuantity(Math.min(quantity, product.stock));
+    if (service && (product.serviceAmount == null || product.commissionAmount == null)) return;
     if (quantity <= 0) return;
     setItems(prev => {
       const existingIndex = prev.findIndex(item => item.product.id === product.id);
@@ -16,11 +19,11 @@ export function useCart(defaultTaxRate: number = 0.19, taxEnabled: boolean = tru
         const updated = [...prev];
         updated[existingIndex] = {
           ...updated[existingIndex],
-          quantity: Math.min(product.stock, addQuantity(updated[existingIndex].quantity, quantity))
+          quantity: service ? 1 : Math.min(product.stock, addQuantity(updated[existingIndex].quantity, quantity))
         };
         return updated;
       }
-      return [...prev, { product, quantity, discount: 0 }];
+      return [...prev, { product, quantity, discount: 0, serviceAmount: product.serviceAmount, commissionAmount: product.commissionAmount }];
     });
   }, []);
 
@@ -36,19 +39,19 @@ export function useCart(defaultTaxRate: number = 0.19, taxEnabled: boolean = tru
       return;
     }
     setItems(prev => prev.map(item =>
-      item.product.id === productId ? { ...item, quantity: Math.min(quantity, item.product.stock) } : item
+      item.product.id === productId && !isFinancialService(item.product) ? { ...item, quantity: Math.min(quantity, item.product.stock) } : item
     ));
   }, [removeItem]);
 
   const updateItemDiscount = useCallback((productId: string, discount: number) => {
     setItems(prev => prev.map(item =>
-      item.product.id === productId ? { ...item, discount } : item
+      item.product.id === productId && !isFinancialService(item.product) ? { ...item, discount } : item
     ));
   }, []);
 
   const setItemTier = useCallback((productId: string, tier: 1 | 2 | 3) => {
     setItems(prev => prev.map(item => {
-      if (item.product.id !== productId) return item;
+      if (item.product.id !== productId || isFinancialService(item.product)) return item;
       const base = item.basePrice ?? item.product.price;
       const price = tier === 1 ? base : tier === 2 ? item.product.price2 : item.product.price3;
       if (!price || price <= 0) return item;

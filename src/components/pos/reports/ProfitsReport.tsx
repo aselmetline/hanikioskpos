@@ -1,3 +1,4 @@
+import { servicePrincipalTotal } from '@/lib/financialService';
 import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Sale, Purchase, Expense } from '@/types/pos';
@@ -40,7 +41,7 @@ export function ProfitsReport({ sales, purchases, expenses, dateFrom, dateTo }: 
     const totalRevenue = filteredSales.reduce((sum, s) => sum + s.total, 0);
     const totalPurchases = filteredPurchases.reduce((sum, p) => sum + p.total, 0);
     const totalExpenses = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
-    const grossProfit = totalRevenue - totalPurchases;
+    const grossProfit = totalRevenue - totalPurchases - servicePrincipalTotal(filteredSales);
     const netProfit = grossProfit - totalExpenses;
 
     return {
