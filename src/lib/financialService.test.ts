@@ -28,7 +28,7 @@ describe('financial service commission rules', () => {
  });
  it('groups operations under the original service product', () => {
   const second = {...item, product:makeFinancialService(product,50,1.5,'two')};
-  expect(byProduct([{...sale,items:[item,second]}],[product],false)).toHaveLength(1);
+  expect(byProduct([{...sale,items:[item,second]}],[product],false).length).toBe(1);
   expect(byProduct([{...sale,items:[item,second]}],[product],false)[0].profit).toBe(3);
  });
  it('excludes 50.000 principal from P&L and excludes cancelled operations', () => {
