@@ -156,8 +156,10 @@ export const useSales = () => {
       // Reflect the sold quantities on the locally cached stock right away.
       emitOfflineStockDeltas(
         items
-          .filter(i => !!i.product?.id && !isSubId(i.product.id) && !isFinancialService(i.product))
-          .map(i => ({ productId: i.product.id, quantity: i.quantity })),
+          .filter(i => !!i.product?.id && !isSubId(i.product.id))
+          .map(i => isFinancialService(i.product)
+            ? { productId: serviceProductId(i.product.id), quantity: serviceAmounts(i).serviceAmount ?? 0 }
+            : { productId: i.product.id, quantity: i.quantity }),
       );
       toast.success(tx('offline.saleQueued'));
       return {

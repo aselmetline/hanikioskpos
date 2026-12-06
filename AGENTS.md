@@ -9,5 +9,5 @@
 - Protect category management with owner-scoped manager/admin RLS and composite references; register unknown import keys automatically to keep existing ingestion clients compatible.
 - Cache category dictionaries by authenticated user; inactive categories remain available for historical labels and totals but are omitted from new-entry selectors.
 
-- Persist financial-service principal and commission on sale items, use operation-specific cart IDs, validate service identity server-side, and bypass stock for service sales and reversals; historical profit and receipts must not depend on current product cost or category.
+- Persist financial-service principal and commission on sale items, use operation-specific cart IDs, validate service identity server-side, and deduct the service principal from the service product's stock balance on sale and restore it on cancellation; historical profit and receipts must not depend on current product cost or category.
 - Subtract persisted service principal in every P&L path while retaining the full collected amount in revenue and cash; reuse the shared financial-service helpers for consistency.

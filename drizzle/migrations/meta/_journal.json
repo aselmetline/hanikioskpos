@@ -99,6 +99,13 @@
       "when": 1796458575499,
       "tag": "0013_financial_service_commissions",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796585859078,
+      "tag": "0014_service_principal_stock",
+      "breakpoints": true
     }
   ]
 }
