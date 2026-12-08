@@ -678,8 +678,10 @@ export type Database = {
           cancellation_reason: string | null
           cancelled_at: string | null
           cancelled_by: string | null
+          cash_amount: number | null
           cash_credited: number | null
           created_at: string
+          credit_amount: number | null
           customer_id: string | null
           discount: number
           fiscal_stamp: number
@@ -700,8 +702,10 @@ export type Database = {
           cancellation_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
+          cash_amount?: number | null
           cash_credited?: number | null
           created_at?: string
+          credit_amount?: number | null
           customer_id?: string | null
           discount?: number
           fiscal_stamp?: number
@@ -721,8 +725,10 @@ export type Database = {
           cancellation_reason?: string | null
           cancelled_at?: string | null
           cancelled_by?: string | null
+          cash_amount?: number | null
           cash_credited?: number | null
           created_at?: string
+          credit_amount?: number | null
           customer_id?: string | null
           discount?: number
           fiscal_stamp?: number
@@ -1040,6 +1046,7 @@ export type Database = {
       process_sale: {
         Args: {
           p_auto_add_to_cashbox?: boolean
+          p_cash_amount?: number
           p_customer_id?: string
           p_discount: number
           p_items: Json
