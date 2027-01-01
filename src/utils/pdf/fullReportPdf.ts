@@ -1,9 +1,11 @@
-import { servicePrincipalTotal } from '@/lib/financialService';
+import type { ProfitTotals } from '@/lib/profitView';
 import { Sale, Purchase, Expense, EXPENSE_CATEGORIES } from '@/types/pos';
 import { exportElementToA4PDF } from '@/utils/pdfPaginate';
 
 export interface FullReportPdfInput {
   periodLabel: string;
+  profit: ProfitTotals;
+  profitStatus: string;
   rangeLabel: string;
   storeName?: string;
   language: 'ar' | 'fr';
@@ -69,16 +71,16 @@ function section(title: string, body: string) {
 }
 
 function buildHtml(input: FullReportPdfInput) {
-  const { sales, purchases, expenses, language } = input;
+  const { sales, purchases, expenses, language, profit, profitStatus } = input;
   const l = L[language];
 
-  const totalSales = sales.reduce((s, x) => s + x.total, 0);
+  const totalSales = profit.revenue;
   const cashSales = sales.filter(s => s.paymentMethod === 'cash').reduce((s, x) => s + x.total, 0);
   const creditSales = totalSales - cashSales;
   const totalTax = sales.reduce((s, x) => s + (x.tax || 0), 0);
   const totalPurchases = purchases.reduce((s, x) => s + x.total, 0);
-  const totalExpenses = expenses.reduce((s, x) => s + x.amount, 0);
-  const netProfit = totalSales - totalPurchases - totalExpenses - servicePrincipalTotal(sales);
+  const totalExpenses = profit.expenses;
+  const netProfit = profit.netProfit;
   const margin = totalSales ? (netProfit / totalSales) * 100 : 0;
 
   const kpi = (label: string, value: string, accent?: string) => `
@@ -96,7 +98,7 @@ function buildHtml(input: FullReportPdfInput) {
     ${kpi(l.tva, n(totalTax))}
     ${kpi(l.totalPurchases, n(totalPurchases))}
     ${kpi(l.totalExpenses, n(totalExpenses))}
-    ${kpi(l.netProfit, n(netProfit), netProfit >= 0 ? '#137A4A' : '#B3261E')}
+    ${kpi(`${l.netProfit} — ${profitStatus}`, n(netProfit), netProfit >= 0 ? '#137A4A' : '#B3261E')}
     ${kpi(l.margin, `${margin.toFixed(1)}%`, netProfit >= 0 ? '#137A4A' : '#B3261E')}
   </div>`;
 

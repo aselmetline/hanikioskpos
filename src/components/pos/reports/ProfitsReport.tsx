@@ -1,4 +1,5 @@
-import { servicePrincipalTotal } from '@/lib/financialService';
+import { useProfitView } from '@/hooks/useProfitView';
+import { ProfitSourceNotice } from './ProfitSourceNotice';
 import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Sale, Purchase, Expense } from '@/types/pos';
@@ -17,86 +18,23 @@ interface ProfitsReportProps {
 
 export function ProfitsReport({ sales, purchases, expenses, dateFrom, dateTo }: ProfitsReportProps) {
   const { t, language, dir } = useLanguage();
-  const stats = useMemo(() => {
-    const from = new Date(dateFrom);
-    from.setHours(0, 0, 0, 0);
-    const to = new Date(dateTo);
-    to.setHours(23, 59, 59, 999);
-
-    const filteredSales = sales.filter(s => {
-      const date = new Date(s.createdAt);
-      return date >= from && date <= to;
-    });
-
-    const filteredPurchases = purchases.filter(p => {
-      const date = new Date(p.createdAt);
-      return date >= from && date <= to;
-    });
-
-    const filteredExpenses = expenses.filter(e => {
-      const date = new Date(e.date);
-      return date >= from && date <= to;
-    });
-
-    const totalRevenue = filteredSales.reduce((sum, s) => sum + s.total, 0);
-    const totalPurchases = filteredPurchases.reduce((sum, p) => sum + p.total, 0);
-    const totalExpenses = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
-    const grossProfit = totalRevenue - totalPurchases - servicePrincipalTotal(filteredSales);
-    const netProfit = grossProfit - totalExpenses;
-
-    return {
-      totalRevenue,
-      totalPurchases,
-      totalExpenses,
-      grossProfit,
-      netProfit,
-      profitMargin: totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0
-    };
-  }, [sales, purchases, expenses, dateFrom, dateTo]);
-
-  const dailyData = useMemo(() => {
-    const from = new Date(dateFrom);
-    from.setHours(0, 0, 0, 0);
-    const to = new Date(dateTo);
-    to.setHours(23, 59, 59, 999);
-
-    const days = eachDayOfInterval({ start: from, end: to });
-    
-    return days.map(day => {
-      const dayStart = startOfDay(day);
-      const dayEnd = new Date(dayStart);
-      dayEnd.setHours(23, 59, 59, 999);
-
-      const daySales = sales
-        .filter(s => {
-          const date = new Date(s.createdAt);
-          return date >= dayStart && date <= dayEnd;
-        })
-        .reduce((sum, s) => sum + s.total, 0);
-
-      const dayExpenses = expenses
-        .filter(e => {
-          const date = new Date(e.date);
-          return date >= dayStart && date <= dayEnd;
-        })
-        .reduce((sum, e) => sum + e.amount, 0);
-
-      return {
-        date: format(day, 'MM/dd'),
-        مبيعات: daySales,
-        مصروفات: dayExpenses
-      };
-    });
-  }, [sales, expenses, dateFrom, dateTo]);
+  const source = useProfitView(dateFrom, dateTo);
+  const stats = { totalRevenue: source.totals.revenue, totalPurchases: source.totals.goodsCost,
+    totalExpenses: source.totals.expenses, grossProfit: source.totals.grossProfit,
+    netProfit: source.totals.netProfit,
+    profitMargin: source.totals.revenue > 0 ? source.totals.netProfit / source.totals.revenue * 100 : 0 };
+  const dailyData = source.days.map(day => ({ date: day.day, مبيعات: Number(day.goods_revenue) + Number(day.service_commission), مصروفات: Number(day.expenses), ربح: Number(day.net_profit) }));
 
   const pieData = [
-    { name: t('reportsX.purchases'), value: stats.totalPurchases, color: '#3b82f6' },
+    { name: language === 'ar' ? 'تكلفة السلع المباعة' : 'Coût des biens vendus', value: stats.totalPurchases, color: '#3b82f6' },
     { name: t('reportsX.expenses'), value: stats.totalExpenses, color: '#f97316' },
     { name: t('reportsX.netProfit'), value: Math.max(0, stats.netProfit), color: '#22c55e' },
   ].filter(item => item.value > 0);
 
+  if (!source.ready) return <ProfitSourceNotice source={source} />;
   return (
     <div className="space-y-4" dir={dir}>
+      <ProfitSourceNotice source={source} />
       {/* Stats Cards */}
       <div className="grid grid-cols-2 gap-3">
         <Card className="bg-gradient-to-br from-green-500/10 to-green-500/5">
@@ -120,7 +58,7 @@ export function ProfitsReport({ sales, purchases, expenses, dateFrom, dateTo }: 
                 <TrendingDown className="h-5 w-5 text-blue-600" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">{t("reportsX.purchasesCost")}</p>
+                <p className="text-sm text-muted-foreground">{language === 'ar' ? 'تكلفة السلع المباعة' : 'Coût des biens vendus'}</p>
                 <p className="text-xl font-bold text-blue-600">{stats.totalPurchases.toFixed(3)} TND</p>
               </div>
             </div>

@@ -1,9 +1,11 @@
-import { servicePrincipalTotal } from '@/lib/financialService';
+import type { ProfitTotals } from '@/lib/profitView';
 import * as XLSX from 'xlsx';
 import { Sale, Purchase, Expense, EXPENSE_CATEGORIES } from '@/types/pos';
 
 interface FullReportInput {
   periodLabel: string;
+  profit: ProfitTotals;
+  profitStatus: string;
   sales: Sale[];
   purchases: Purchase[];
   expenses: Expense[];
@@ -11,18 +13,21 @@ interface FullReportInput {
 }
 
 /** Multi-sheet report export: summary, sales, top products, purchases, expenses. */
-export function exportFullReport({ periodLabel, sales, purchases, expenses, expenseCategories = EXPENSE_CATEGORIES }: FullReportInput) {
-  const totalSales = sales.reduce((s, x) => s + x.total, 0);
+export function exportFullReport({ periodLabel, sales, purchases, expenses, expenseCategories = EXPENSE_CATEGORIES, profit, profitStatus }: FullReportInput) {
+  const totalSales = profit.revenue;
   const cashSales = sales.filter(s => s.paymentMethod === 'cash').reduce((s, x) => s + x.total, 0);
   const creditSales = totalSales - cashSales;
   const totalTax = sales.reduce((s, x) => s + (x.tax || 0), 0);
   const totalPurchases = purchases.reduce((s, x) => s + x.total, 0);
-  const totalExpenses = expenses.reduce((s, x) => s + x.amount, 0);
-  const netProfit = totalSales - totalPurchases - totalExpenses - servicePrincipalTotal(sales);
+  const totalExpenses = profit.expenses;
+  const netProfit = profit.netProfit;
 
   const wb = XLSX.utils.book_new();
 
   const summary = [
+    { 'البند': 'مصدر الربح', 'القيمة': profitStatus },
+    { 'البند': 'تكلفة السلع المباعة', 'القيمة': profit.goodsCost },
+    { 'البند': 'عمولة الخدمات', 'القيمة': profit.commission },
     { 'البند': 'الفترة', 'القيمة': periodLabel },
     { 'البند': 'عدد الفواتير', 'القيمة': sales.length },
     { 'البند': 'إجمالي المبيعات', 'القيمة': Number(totalSales.toFixed(3)) },

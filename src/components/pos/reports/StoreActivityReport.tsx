@@ -1,4 +1,5 @@
-import { servicePrincipalTotal } from '@/lib/financialService';
+import { useProfitView } from '@/hooks/useProfitView';
+import { ProfitSourceNotice } from './ProfitSourceNotice';
 import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Sale, Purchase, Expense, CashBoxTransaction } from '@/types/pos';
@@ -27,6 +28,7 @@ export function StoreActivityReport({
   showChart = false 
 }: StoreActivityReportProps) {
   const { t, dir } = useLanguage();
+  const source = useProfitView(dateFrom, dateTo);
   const stats = useMemo(() => {
     const from = new Date(dateFrom);
     from.setHours(0, 0, 0, 0);
@@ -51,7 +53,7 @@ export function StoreActivityReport({
     const totalSales = filteredSales.reduce((sum, s) => sum + s.total, 0);
     const totalPurchases = filteredPurchases.reduce((sum, p) => sum + p.total, 0);
     const totalExpenses = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
-    const netProfit = totalSales - totalPurchases - totalExpenses - servicePrincipalTotal(filteredSales);
+    const netProfit = source.totals.netProfit;
     
     const salesCount = filteredSales.length;
     const purchasesCount = filteredPurchases.length;
@@ -67,7 +69,7 @@ export function StoreActivityReport({
       expensesCount,
       totalTransactions: salesCount + purchasesCount + expensesCount
     };
-  }, [sales, purchases, expenses, dateFrom, dateTo]);
+  }, [sales, purchases, expenses, dateFrom, dateTo, source.totals.netProfit]);
 
   const chartData = useMemo(() => {
     const from = new Date(dateFrom);
@@ -112,8 +114,10 @@ export function StoreActivityReport({
     });
   }, [sales, purchases, expenses, dateFrom, dateTo]);
 
+  if (!source.ready) return <ProfitSourceNotice source={source} />;
   return (
     <div className="space-y-4" dir={dir}>
+      <ProfitSourceNotice source={source} />
       {/* Header Stats */}
       <Card className="bg-gradient-to-br from-primary/10 to-primary/5">
         <CardContent className="p-4">
@@ -188,21 +192,21 @@ export function StoreActivityReport({
                 <TrendingUp className="h-4 w-4 text-green-600" />
                 <span>{t("reportsX.incomeTotal")}</span>
               </div>
-              <span className="font-bold text-green-600">+{stats.totalSales.toFixed(3)} TND</span>
+              <span className="font-bold text-green-600">+{(source.totals.goodsRevenue + source.totals.commission).toFixed(3)} TND</span>
             </div>
             <div className="flex justify-between items-center py-2 border-b">
               <div className="flex items-center gap-2">
                 <TrendingDown className="h-4 w-4 text-blue-600" />
-                <span>{t("reportsX.purchasesCost")}</span>
+                <span>تكلفة السلع المباعة</span>
               </div>
-              <span className="font-bold text-blue-600">-{stats.totalPurchases.toFixed(3)} TND</span>
+              <span className="font-bold text-blue-600">-{source.totals.goodsCost.toFixed(3)} TND</span>
             </div>
             <div className="flex justify-between items-center py-2 border-b">
               <div className="flex items-center gap-2">
                 <TrendingDown className="h-4 w-4 text-orange-600" />
                 <span>{t("reportsX.operatingExpenses")}</span>
               </div>
-              <span className="font-bold text-orange-600">-{stats.totalExpenses.toFixed(3)} TND</span>
+              <span className="font-bold text-orange-600">-{source.totals.expenses.toFixed(3)} TND</span>
             </div>
             <div className="flex justify-between items-center py-2 bg-muted/50 rounded-lg px-2">
               <div className="flex items-center gap-2">

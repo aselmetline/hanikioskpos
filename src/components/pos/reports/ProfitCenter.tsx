@@ -10,7 +10,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { FileSpreadsheet, Printer, Share2 } from 'lucide-react';
-import { byProduct, byCategory, byInvoice, byCustomer, capital, zakat, ProfitRow, makeCostLookup, lineFigures, r3 } from '@/lib/profitCalc';
+import { capital, zakat, ProfitRow } from '@/lib/profitCalc';
+import { useProfitView, useFrozenProfitItems } from '@/hooks/useProfitView';
+import { frozenFigures, profitRound, tunisDay, profitMonthRange, roundProfitGroups } from '@/lib/profitView';
+import { ProfitSourceNotice } from './ProfitSourceNotice';
 
 interface Props {
   sales: Sale[];
@@ -32,43 +35,53 @@ export function ProfitCenter({ sales, products, customers, supplierDebts, cashBa
 
   const [report, setReport] = useState<ReportKey>('total');
   const [period, setPeriod] = useState<Period>('month');
+  const [selectedMonth, setSelectedMonth] = useState(() => tunisDay(new Date()).slice(0, 7));
   const [nisab, setNisab] = useState<string>(() => localStorage.getItem('zakat_nisab') || '');
 
-  const periodSales = useMemo(() => {
-    const now = new Date();
-    const start = period === 'today' ? startOfDay(now) : period === 'last7' ? startOfDay(subDays(now, 6)) : period === 'month' ? startOfMonth(now) : new Date(0);
-    const end = endOfDay(now);
-    return sales.filter(s => { const d = new Date(s.createdAt); return d >= start && d <= end; });
-  }, [sales, period]);
+  const now = new Date();
+  const monthRange = profitMonthRange(selectedMonth);
+  const from = period === 'today' ? startOfDay(now) : period === 'last7' ? startOfDay(subDays(now, 6)) : period === 'month' ? monthRange.from : new Date('1970-01-01T00:00:00+01:00');
+  const to = period === 'month' ? monthRange.to : endOfDay(now);
+  const source = useProfitView(from, to);
+  const details = useFrozenProfitItems(from, to);
+  const periodSales = sales.filter(s => s.status !== 'cancelled' && tunisDay(s.createdAt) >= tunisDay(from) && tunisDay(s.createdAt) <= tunisDay(to));
 
   const catLabel = (id: string) => {
     const c = categories.find(c => c.id === id);
     return c ? `${c.icon} ${ar ? c.nameAr : c.name}` : id === 'other' ? L('أخرى', 'Autres') : id;
   };
 
-  const totals = useMemo(() => {
-    const costOf = makeCostLookup(products);
-    let revenue = 0, cost = 0;
-    periodSales.forEach(s => { s.items.forEach(it => { const f = lineFigures(it, costOf); revenue += f.revenue; cost += f.cost; }); revenue -= s.discount || 0; });
-    const profit = revenue - cost;
-    return { revenue: r3(revenue), cost: r3(cost), profit: r3(profit), margin: revenue > 0 ? (profit / revenue) * 100 : 0, count: periodSales.length };
-  }, [periodSales, products]);
+  const totals = { revenue: source.totals.revenue, cost: source.totals.goodsCost,
+    profit: source.totals.netProfit, margin: source.totals.revenue > 0 ? source.totals.netProfit / source.totals.revenue * 100 : 0,
+    count: periodSales.length };
 
   const rows: ProfitRow[] = useMemo(() => {
-    switch (report) {
-      case 'product': return byProduct(periodSales, products, ar);
-      case 'invoice': return byInvoice(periodSales, products);
-      case 'customer': return byCustomer(periodSales, products, customers, L('حريف عابر', 'Client de passage'));
-      case 'category': return byCategory(periodSales, products, catLabel);
-      default: return [];
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report, periodSales, products, customers, ar, categories]);
+    if (!['product', 'invoice', 'customer', 'category'].includes(report)) return [];
+    const map = new Map<string, ProfitRow>();
+    (details.data ?? []).forEach(it => {
+      const product = products.find(p => p.id === it.product_id);
+      const customer = customers.find(c => c.id === it.sales.customer_id);
+      const cat = product?.category || (it.is_financial_service ? 'services' : 'other');
+      const key = report === 'invoice' ? it.sales.id : report === 'customer' ? it.sales.customer_id || '_walkin' : report === 'category' ? cat : it.product_id || it.product_name;
+      const label = report === 'invoice' ? `#${it.sales.invoice_number ?? it.sales.id.slice(0, 8)}` : report === 'customer' ? customer?.name || L('حريف عابر', 'Client de passage') : report === 'category' ? catLabel(cat) : (ar ? product?.nameAr : product?.name) || it.product_name;
+      const f = frozenFigures(it);
+      const row = map.get(key) ?? { key, label, qty: 0, revenue: 0, cost: 0, profit: 0, margin: 0 };
+      row.qty += Number(it.quantity_decimal ?? it.quantity); row.revenue += f.revenue; row.cost += f.cost; row.profit += f.profit;
+      if (report === 'invoice') row.extra = it.sales.created_at;
+      map.set(key, row);
+    });
+    const result = roundProfitGroups([...map.values()].sort((a, b) => b.profit - a.profit));
+    // Round group amounts with carried remainder: displayed rows sum exactly to the rounded view.
+    result.forEach(row => { row.margin = row.revenue > 0 ? row.profit / row.revenue * 100 : 0; });
+    result.push({ key: '_expenses', label: L('المصاريف (خصم مستقل)', 'Dépenses (déduction séparée)'), qty: 0, revenue: 0, cost: source.totals.expenses, profit: -source.totals.expenses, margin: 0 });
+    return result;
+  }, [report, details.data, products, customers, ar, categories, source.totals.expenses]);
+  const reconciled = details.data !== undefined && profitRound(rows.reduce((n, r) => n + r.profit, 0)) === totals.profit;
 
   const cap = useMemo(() => capital(products), [products]);
   const receivables = customers.reduce((s, c) => s + Math.max(0, c.creditBalance), 0);
   const zk = zakat({ stockCost: cap.costValue, cash: cashBalance, receivables, payables: supplierDebts, nisab: Number(nisab) || 0 });
-  const missingCost = products.filter(p => !p.cost).length;
+  const missingCost = source.totals.missingCost;
 
   const reports: { key: ReportKey; label: string }[] = [
     { key: 'total', label: L('المبيعات والأرباح', 'Ventes & marges') },
@@ -82,7 +95,7 @@ export function ProfitCenter({ sales, products, customers, supplierDebts, cashBa
   const periods: { key: Period; label: string }[] = [
     { key: 'today', label: L('اليوم', "Aujourd'hui") },
     { key: 'last7', label: L('7 أيام', '7 jours') },
-    { key: 'month', label: L('هذا الشهر', 'Ce mois') },
+    { key: 'month', label: L('الشهر', 'Mois') },
     { key: 'all', label: L('الكل', 'Tout') },
   ];
   const currentLabel = reports.find(r => r.key === report)!.label;
@@ -93,7 +106,7 @@ export function ProfitCenter({ sales, products, customers, supplierDebts, cashBa
       [L('عدد الوحدات بالمخزون', 'Unités en stock'), String(cap.units)],
       [L('رأس المال (بسعر الشراء)', 'Capital (prix d’achat)'), money(cap.costValue)],
       [L('قيمة المخزون (بسعر البيع)', 'Valeur (prix de vente)'), money(cap.saleValue)],
-      [L('الربح المباشر المتوقع', 'Marge attendue'), money(cap.expectedProfit)],
+      
     ];
     if (report === 'zakat') return [
       [L('البضاعة بسعر الشراء', 'Stock au coût'), money(cap.costValue)],
@@ -107,28 +120,34 @@ export function ProfitCenter({ sales, products, customers, supplierDebts, cashBa
     return [
       [L('إجمالي المبيعات', 'Total ventes'), money(totals.revenue)],
       [L('تكلفة البضاعة المباعة', 'Coût des ventes'), money(totals.cost)],
-      [L('الربح المباشر', 'Marge brute'), money(totals.profit)],
+      [source.estimated ? L('صافي الربح — تقدير محلي غير مؤكد', 'Bénéfice net — estimation locale non confirmée') : L('صافي الربح', 'Bénéfice net'), money(totals.profit)],
+      [L('عمولة الخدمات', 'Commissions'), money(source.totals.commission)],
+      [L('المصاريف', 'Dépenses'), money(source.totals.expenses)],
       [L('نسبة الهامش', 'Taux de marge'), `${totals.margin.toFixed(1)}%`],
       [L('عدد الفواتير', 'Factures'), String(totals.count)],
+      [L('مصدر الربح', 'Source du bénéfice'), source.estimated ? L('تقدير محلي غير مؤكد', 'Estimation locale non confirmée') : 'v_profit_by_day'],
     ];
   };
 
   const exportExcel = () => {
+    if (!source.ready || (["product", "invoice", "customer", "category"].includes(report) && !reconciled)) return;
     const wb = XLSX.utils.book_new();
     const data = rows.length && !['total', 'capital', 'zakat'].includes(report)
       ? rows.map(r => ({ [L('البيان', 'Libellé')]: r.label, [L('الكمية', 'Qté')]: r.qty, [L('المبيعات', 'Ventes')]: r.revenue, [L('التكلفة', 'Coût')]: r.cost, [L('الربح المباشر', 'Marge')]: r.profit, [L('الهامش %', 'Marge %')]: Number(r.margin.toFixed(1)) }))
       : summaryLines().map(([k, v]) => ({ [L('البيان', 'Libellé')]: k, [L('القيمة', 'Valeur')]: v }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), 'Report');
+    if (rows.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryLines().map(([label, value]) => ({ label, value }))), 'Summary');
     XLSX.writeFile(wb, `profit_${report}_${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
   };
 
   const textReport = () => {
-    let s = `📊 ${currentLabel} — ${periodLabel}\n\n` + summaryLines().map(([k, v]) => `• ${k}: ${v}`).join('\n');
-    if (rows.length) s += '\n\n' + rows.slice(0, 15).map(r => `${r.label}: ${r.profit.toFixed(3)} (${r.margin.toFixed(1)}%)`).join('\n');
+    let s = `${source.estimated ? "تقدير محلي غير مؤكد\n" : ""}📊 ${currentLabel} — ${periodLabel}\n\n` + summaryLines().map(([k, v]) => `• ${k}: ${v}`).join('\n');
+    if (rows.length && reconciled) s += '\n\n' + rows.slice(0, 15).map(r => `${r.label}: ${r.profit.toFixed(3)} (${r.margin.toFixed(1)}%)`).join('\n');
     return s;
   };
 
   const printReport = () => {
+    if (!source.ready || (["product", "invoice", "customer", "category"].includes(report) && !reconciled)) return;
     const w = window.open('', '_blank');
     if (!w) return;
     const table = rows.length && !['total', 'capital', 'zakat'].includes(report)
@@ -138,6 +157,8 @@ export function ProfitCenter({ sales, products, customers, supplierDebts, cashBa
   };
 
   const showsPeriod = !['capital', 'zakat'].includes(report);
+
+  if (showsPeriod && !source.ready) return <ProfitSourceNotice source={source} />;
 
   return (
     <div className="space-y-3" dir={dir}>
@@ -155,6 +176,8 @@ export function ProfitCenter({ sales, products, customers, supplierDebts, cashBa
         </div>
       )}
 
+      {showsPeriod && <ProfitSourceNotice source={source} />}
+      {period === "month" && showsPeriod && <Input aria-label="شهر الربح" type="month" value={selectedMonth} onChange={e => e.target.value && setSelectedMonth(e.target.value)} />}
       <div className="flex gap-2">
         <Button size="sm" variant="outline" onClick={exportExcel}><FileSpreadsheet className="w-4 h-4 me-1" />Excel</Button>
         <Button size="sm" variant="outline" onClick={printReport}><Printer className="w-4 h-4 me-1" />PDF</Button>
@@ -162,10 +185,10 @@ export function ProfitCenter({ sales, products, customers, supplierDebts, cashBa
       </div>
 
       <p className="text-xs text-muted-foreground">
-        {L('الربح المباشر = (سعر البيع − سعر الشراء) × الكمية', 'Marge directe = (prix de vente − prix d’achat) × quantité')}
+        {L('صافي الربح = ربح السلع بلقطة تكلفة البيع + عمولة الخدمات − المصاريف. المشتريات ورأس مال الخدمات خارج الربح.', 'Bénéfice net = marge au coût figé + commissions − dépenses. Achats et principal hors bénéfice.')}
       </p>
       {missingCost > 0 && (
-        <p className="text-xs text-warning">{L(`⚠️ ${missingCost} منتج بدون سعر شراء — يُحسب ربحه كامل سعر البيع.`, `⚠️ ${missingCost} produit(s) sans prix d’achat — marge = prix de vente.`)}</p>
+        <p className="text-xs text-warning">{L(`⚠️ ${missingCost} سطر بيع بلا تكلفة مجمّدة — قيمة المنظر هي المرجع.`, `⚠️ ${missingCost} ligne(s) sans coût figé — la vue reste la référence.`)}</p>
       )}
 
       {report === 'zakat' && (
@@ -197,7 +220,7 @@ export function ProfitCenter({ sales, products, customers, supplierDebts, cashBa
       )}
 
       {['product', 'invoice', 'customer', 'category'].includes(report) && (
-        rows.length === 0 ? (
+        !reconciled ? <p role="alert">{details.isFetching ? L('جارٍ تحميل التفاصيل', 'Chargement des détails') : L('التفاصيل غير مؤكدة أو لا تطابق المنظر؛ لم يُعرض حساب بديل.', 'Détails non confirmés ou non concordants ; aucun calcul alternatif.')}</p> : rows.length === 0 ? (
           <p className="text-center text-muted-foreground py-8">{L('لا توجد مبيعات في هذه الفترة', 'Aucune vente sur cette période')}</p>
         ) : (
           <div className="space-y-2">

@@ -19,3 +19,8 @@
 - [ ] Persist service principal and commission; validate transactions and skip stock on sale/cancellation.
 - [ ] Add bilingual amount modal, distinct cart entries, offline support and receipt details.
 - [ ] Verify commission profit, cash totals, historical readback and signed-in flow.
+
+# Part A — profit only (2027-01-01)
+- [ ] Connect every profit screen and report export to v_profit_by_day.
+- [ ] Reconcile frozen-cost details and label disconnected cached figures.
+- [ ] Verify December 2026 before/after without data writes; stop after Part A.

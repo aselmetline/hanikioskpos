@@ -1,4 +1,6 @@
-import { servicePrincipalTotal } from '@/lib/financialService';
+import { useProfitView } from '@/hooks/useProfitView';
+import { ProfitSourceNotice } from './reports/ProfitSourceNotice';
+import { tunisDay } from '@/lib/profitView';
 import { useMemo, useState } from 'react';
 import {
   BarChart3, TrendingUp, TrendingDown, Banknote, CreditCard, Share2, ShoppingBag, Receipt,
@@ -100,47 +102,37 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
   const cur = useMemo(() => pick(start, end), [start, end, sales, purchases, expenses]);
   const prev = useMemo(() => pick(prevStart, prevEnd), [prevStart, prevEnd, sales, purchases, expenses]);
 
-  const agg = (d: ReturnType<typeof pick>) => {
-    const totalSales = d.sales.reduce((s, x) => s + x.total, 0);
-    const totalPurchases = d.purchases.reduce((s, x) => s + x.total, 0);
-    const servicePrincipal = servicePrincipalTotal(d.sales);
-    const totalExpenses = d.expenses.reduce((s, x) => s + x.amount, 0);
+  const source = useProfitView(start, end);
+  const previousSource = useProfitView(prevStart, prevEnd);
+  const agg = (d: ReturnType<typeof pick>, totals: typeof source.totals) => {
+    const totalSales = totals.revenue;
     return {
       totalSales,
-      cashSales: d.sales.filter(s => s.paymentMethod === 'cash').reduce((s, x) => s + x.total, 0),
-      creditSales: d.sales.filter(s => s.paymentMethod === 'credit').reduce((s, x) => s + x.total, 0),
-      totalPurchases,
-      totalExpenses,
-      servicePrincipal,
-      totalCosts: totalPurchases + totalExpenses + servicePrincipal,
-      netProfit: totalSales - totalPurchases - totalExpenses - servicePrincipal,
+      cashSales: d.sales.filter(s => s.paymentMethod === 'cash').reduce((n, x) => n + x.total, 0),
+      creditSales: d.sales.filter(s => s.paymentMethod === 'credit').reduce((n, x) => n + x.total, 0),
+      totalPurchases: d.purchases.reduce((n, x) => n + x.total, 0),
+      totalExpenses: totals.expenses,
+      goodsCost: totals.goodsCost,
+      servicePrincipal: totals.principal,
+      totalCosts: totals.goodsCost + totals.expenses,
+      netProfit: totals.netProfit,
       count: d.sales.length,
       avgTicket: d.sales.length ? totalSales / d.sales.length : 0,
     };
   };
-
-  const c = agg(cur);
-  const p = agg(prev);
+  const c = agg(cur, source.totals);
+  const p = agg(prev, previousSource.totals);
   const profitMargin = c.totalSales > 0 ? (c.netProfit / c.totalSales) * 100 : 0;
   const delta = (a: number, b: number) => (b === 0 ? (a === 0 ? null : 100) : ((a - b) / Math.abs(b)) * 100);
 
   // Daily series across the selected period (capped to 31 buckets)
-  const dailySeries = useMemo(() => {
-    const days = eachDayOfInterval({ start, end }).slice(-31);
-    return days.map(day => {
-      const dayStart = startOfDay(day), dayEnd = endOfDay(day);
-      const s = sales.filter(x => inRange(x.createdAt, dayStart, dayEnd)).reduce((a, x) => a + x.total, 0);
-      const servicePrincipal = servicePrincipalTotal(sales.filter(x => inRange(x.createdAt, dayStart, dayEnd)));
-      const pu = purchases.filter(x => inRange(x.invoiceDate, dayStart, dayEnd)).reduce((a, x) => a + x.total, 0);
-      const ex = expenses.filter(x => inRange(x.date, dayStart, dayEnd)).reduce((a, x) => a + x.amount, 0);
-      return {
-        day: format(day, spanDays > 8 ? 'dd/MM' : 'EEE', { locale: dateLocale }),
-        sales: Number(s.toFixed(3)),
-        costs: Number((pu + ex + servicePrincipal).toFixed(3)),
-        profit: Number((s - pu - ex - servicePrincipal).toFixed(3)),
-      };
-    });
-  }, [start, end, sales, purchases, expenses, spanDays, dateLocale]);
+  const dailySeries = useMemo(() => eachDayOfInterval({ start, end }).slice(-31).map(day => {
+    const row = source.days.find(d => d.day === tunisDay(day));
+    return { day: format(day, spanDays > 8 ? 'dd/MM' : 'EEE', { locale: dateLocale }),
+      sales: Number(row?.goods_revenue ?? 0) + Number(row?.service_commission ?? 0),
+      costs: Number(row?.goods_cost ?? 0) + Number(row?.expenses ?? 0),
+      profit: Number(row?.net_profit ?? 0) };
+  }), [start, end, source.days, spanDays, dateLocale]);
 
   const topProducts = useMemo(() => {
     const map = new Map<string, { name: string; qty: number; total: number }>();
@@ -194,7 +186,7 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
       toast.error(t('reportsX.noDataExport'));
       return;
     }
-    exportFullReport({ periodLabel, sales: cur.sales, purchases: cur.purchases, expenses: cur.expenses, expenseCategories });
+    exportFullReport({ periodLabel, sales: cur.sales, purchases: cur.purchases, expenses: cur.expenses, expenseCategories, profit: source.totals, profitStatus: source.estimated ? "تقدير محلي غير مؤكد" : "v_profit_by_day" });
     toast.success(t('reportsX.fullExported'));
   };
 
@@ -211,7 +203,7 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
   };
 
   const summaryMessage = () =>
-    `📊 ${t('reportsX.pnlTitle')} - ${periodLabel}\n\n📅 ${format(today, 'dd/MM/yyyy')}\n\n💰 ${t('reportsX.sales')}: ${c.totalSales.toFixed(3)} ${CURRENCY}\n🧾 ${t('reportsX.invoicesCount')}: ${c.count}\n🎫 ${t('reportsX.avgTicket')}: ${c.avgTicket.toFixed(3)} ${CURRENCY}\n🛒 ${t('reportsX.purchases')}: ${c.totalPurchases.toFixed(3)} ${CURRENCY}\n📋 ${t('reportsX.expenses')}: ${c.totalExpenses.toFixed(3)} ${CURRENCY}\n\n${c.netProfit >= 0 ? '✅' : '❌'} ${t('reportsX.netProfit')}: ${c.netProfit.toFixed(3)} ${CURRENCY}\n📈 ${t('reportsX.profitMargin')}: ${profitMargin.toFixed(1)}%`;
+    `📊 ${source.estimated ? "تقدير محلي غير مؤكد — " : ""}${t('reportsX.pnlTitle')} - ${periodLabel}\n\n📅 ${format(today, 'dd/MM/yyyy')}\n\n💰 ${t('reportsX.sales')}: ${c.totalSales.toFixed(3)} ${CURRENCY}\n🧾 ${t('reportsX.invoicesCount')}: ${c.count}\n🎫 ${t('reportsX.avgTicket')}: ${c.avgTicket.toFixed(3)} ${CURRENCY}\n🛒 ${t('reportsX.purchases')}: ${c.totalPurchases.toFixed(3)} ${CURRENCY}\n📋 ${t('reportsX.expenses')}: ${c.totalExpenses.toFixed(3)} ${CURRENCY}\n\n${c.netProfit >= 0 ? '✅' : '❌'} ${t('reportsX.netProfit')}: ${c.netProfit.toFixed(3)} ${CURRENCY}\n📈 ${t('reportsX.profitMargin')}: ${profitMargin.toFixed(1)}%`;
 
   const handleShareWhatsApp = () => {
     window.open(`https://wa.me/?text=${encodeURIComponent(summaryMessage())}`, '_blank');
@@ -227,6 +219,8 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
     purchases: cur.purchases,
     expenses: cur.expenses,
     expenseCategories,
+    profit: source.totals,
+    profitStatus: source.estimated ? "تقدير محلي غير مؤكد" : "v_profit_by_day",
   });
 
   const handleExportPdf = async () => {
@@ -270,6 +264,8 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
 
   const money = (v: number) => `${v.toFixed(3)} ${CURRENCY}`;
 
+  if (!source.ready) return <div className="p-4"><ProfitSourceNotice source={source} /></div>;
+
   return (
     <div className="flex flex-col h-full p-4 pb-24" dir={dir}>
       <div className="flex items-center justify-between mb-3">
@@ -302,6 +298,7 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
 
       </div>
 
+      <ProfitSourceNotice source={source} />
       {/* Flexible period selector */}
       <div className="flex gap-2 overflow-x-auto pb-1 mb-2 -mx-1 px-1">
         {periods.map(pd => (
@@ -348,7 +345,7 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
                   </p>
                   <p className="text-sm text-muted-foreground">{CURRENCY}</p>
                   <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                    <Delta value={delta(c.netProfit, p.netProfit)} />
+                    <Delta value={previousSource.ready && !previousSource.estimated ? delta(c.netProfit, p.netProfit) : null} />
                     <span>{t('reportsX.vsPrevious')}</span>
                   </div>
                 </div>
@@ -611,15 +608,15 @@ export function ReportsTab({ sales, purchases, expenses }: ReportsTabProps) {
                 <span className="text-muted-foreground">{t('reportsX.sales')}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-destructive font-medium">-{c.totalPurchases.toFixed(3)}</span>
-                <span className="text-muted-foreground">{t('reportsX.purchases')}</span>
+                <span className="text-destructive font-medium">-{c.goodsCost.toFixed(3)}</span>
+                <span className="text-muted-foreground">{language === "ar" ? "تكلفة السلع المباعة" : "Coût des biens vendus"}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-destructive font-medium">-{c.totalExpenses.toFixed(3)}</span>
                 <span className="text-muted-foreground">{t('reportsX.expenses')}</span>
               </div>
               {c.servicePrincipal > 0 && <div className="flex justify-between items-center">
-                <span className="text-destructive font-medium">-{c.servicePrincipal.toFixed(3)}</span><span className="text-muted-foreground">{t('financialService.principal')}</span>
+                <span className="text-destructive font-medium">{c.servicePrincipal.toFixed(3)}</span><span className="text-muted-foreground">{t('financialService.principal')} — {language === "ar" ? "مارّ، خارج الربح" : "transit, hors bénéfice"}</span>
               </div>}
               <div className="border-t pt-2 mt-2 flex justify-between items-center">
                 <span className={`font-bold text-lg ${c.netProfit >= 0 ? 'text-success' : 'text-destructive'}`}>
