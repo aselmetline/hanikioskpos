@@ -58,6 +58,8 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          reference_id: string | null
+          reference_type: string | null
           type: string
           user_id: string
         }
@@ -68,6 +70,8 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          reference_id?: string | null
+          reference_type?: string | null
           type: string
           user_id: string
         }
@@ -77,6 +81,8 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          reference_id?: string | null
+          reference_type?: string | null
           type?: string
           user_id?: string
         }
@@ -111,7 +117,22 @@ export type Database = {
           payment_method?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "customer_payments_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_payments_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "v_customer_reconciliation"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       customers: {
         Row: {
@@ -123,6 +144,7 @@ export type Database = {
           email: string | null
           external_id: string | null
           id: string
+          loyalty_card_token: string | null
           name: string
           notes: string | null
           opening_debt_balance: number
@@ -141,6 +163,7 @@ export type Database = {
           email?: string | null
           external_id?: string | null
           id?: string
+          loyalty_card_token?: string | null
           name: string
           notes?: string | null
           opening_debt_balance?: number
@@ -158,6 +181,7 @@ export type Database = {
           email?: string | null
           external_id?: string | null
           id?: string
+          loyalty_card_token?: string | null
           name?: string
           notes?: string | null
           opening_debt_balance?: number
@@ -241,6 +265,157 @@ export type Database = {
           },
         ]
       }
+      haniwafa_backup_20261229_customers: {
+        Row: {
+          address: string | null
+          birthday: string | null
+          created_at: string | null
+          credit_balance: number | null
+          credit_limit: number | null
+          email: string | null
+          external_id: string | null
+          id: string | null
+          name: string | null
+          notes: string | null
+          opening_debt_balance: number | null
+          phone: string | null
+          points: number | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          birthday?: string | null
+          created_at?: string | null
+          credit_balance?: number | null
+          credit_limit?: number | null
+          email?: string | null
+          external_id?: string | null
+          id?: string | null
+          name?: string | null
+          notes?: string | null
+          opening_debt_balance?: number | null
+          phone?: string | null
+          points?: number | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          address?: string | null
+          birthday?: string | null
+          created_at?: string | null
+          credit_balance?: number | null
+          credit_limit?: number | null
+          email?: string | null
+          external_id?: string | null
+          id?: string | null
+          name?: string | null
+          notes?: string | null
+          opening_debt_balance?: number | null
+          phone?: string | null
+          points?: number | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      haniwafa_backup_20261229_expense_categories: {
+        Row: {
+          icon: string | null
+          id: string | null
+          is_active: boolean | null
+          key: string | null
+          name_ar: string | null
+          name_fr: string | null
+          sort_order: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          icon?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          key?: string | null
+          name_ar?: string | null
+          name_fr?: string | null
+          sort_order?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          icon?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          key?: string | null
+          name_ar?: string | null
+          name_fr?: string | null
+          sort_order?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      haniwafa_backup_20261229_expenses: {
+        Row: {
+          amount: number | null
+          category: string | null
+          created_at: string | null
+          description: string | null
+          expense_date: string | null
+          id: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          expense_date?: string | null
+          id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number | null
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          expense_date?: string | null
+          id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      haniwafa_backup_20261229_points_transactions: {
+        Row: {
+          created_at: string | null
+          customer_id: string | null
+          description: string | null
+          id: string | null
+          points: number | null
+          type: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          customer_id?: string | null
+          description?: string | null
+          id?: string | null
+          points?: number | null
+          type?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          customer_id?: string | null
+          description?: string | null
+          id?: string | null
+          points?: number | null
+          type?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       internal_transfers: {
         Row: {
           created_at: string
@@ -315,11 +490,66 @@ export type Database = {
         }
         Relationships: []
       }
+      invoice_sequence: {
+        Row: {
+          id: number
+          next_number: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          next_number?: number
+        }
+        Update: {
+          id?: number
+          next_number?: number
+        }
+        Relationships: []
+      }
+      loyalty_level_bonuses: {
+        Row: {
+          customer_id: string
+          granted_at: string
+          level: string
+          points: number
+        }
+        ComputedFields: never
+        Insert: {
+          customer_id: string
+          granted_at?: string
+          level: string
+          points: number
+        }
+        Update: {
+          customer_id?: string
+          granted_at?: string
+          level?: string
+          points?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loyalty_level_bonuses_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "loyalty_level_bonuses_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "v_customer_reconciliation"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       points_transactions: {
         Row: {
           created_at: string
           customer_id: string
           description: string | null
+          expired_at: string | null
+          expires_at: string | null
           id: string
           points: number
           type: string
@@ -330,6 +560,8 @@ export type Database = {
           created_at?: string
           customer_id: string
           description?: string | null
+          expired_at?: string | null
+          expires_at?: string | null
           id?: string
           points: number
           type: string
@@ -339,6 +571,8 @@ export type Database = {
           created_at?: string
           customer_id?: string
           description?: string | null
+          expired_at?: string | null
+          expires_at?: string | null
           id?: string
           points?: number
           type?: string
@@ -350,6 +584,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "points_transactions_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "v_customer_reconciliation"
             referencedColumns: ["id"]
           },
         ]
@@ -570,6 +811,8 @@ export type Database = {
           id: string
           invoice_date: string
           invoice_number: string
+          paid_amount: number
+          payment_status: string
           supplier_id: string | null
           total: number
           user_id: string
@@ -580,6 +823,8 @@ export type Database = {
           id?: string
           invoice_date?: string
           invoice_number: string
+          paid_amount?: number
+          payment_status?: string
           supplier_id?: string | null
           total?: number
           user_id: string
@@ -589,6 +834,8 @@ export type Database = {
           id?: string
           invoice_date?: string
           invoice_number?: string
+          paid_amount?: number
+          payment_status?: string
           supplier_id?: string | null
           total?: number
           user_id?: string
@@ -601,11 +848,133 @@ export type Database = {
             referencedRelation: "suppliers"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "purchases_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "v_supplier_reconciliation"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      redemptions: {
+        Row: {
+          code: string
+          created_at: string
+          customer_id: string
+          expires_at: string
+          id: string
+          points_spent: number
+          reward_id: string
+          status: string
+          used_at: string | null
+          used_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          customer_id: string
+          expires_at?: string
+          id?: string
+          points_spent: number
+          reward_id: string
+          status?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          customer_id?: string
+          expires_at?: string
+          id?: string
+          points_spent?: number
+          reward_id?: string
+          status?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "redemptions_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "redemptions_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "v_customer_reconciliation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "redemptions_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "rewards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rewards: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          points_required: number
+          product_id: string | null
+          quantity: number
+          reward_cost: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          points_required: number
+          product_id?: string | null
+          quantity?: number
+          reward_cost?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          points_required?: number
+          product_id?: string | null
+          quantity?: number
+          reward_cost?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rewards_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
         ]
       }
       sale_items: {
         Row: {
           commission_amount: number | null
+          cost_snapshot_source: string | null
+          cost_total_snapshot: number | null
           discount: number
           id: string
           is_financial_service: boolean
@@ -620,10 +989,13 @@ export type Database = {
           service_amount: number | null
           tax_rate: number
           total: number
+          unit_cost_snapshot: number | null
         }
         ComputedFields: never
         Insert: {
           commission_amount?: number | null
+          cost_snapshot_source?: string | null
+          cost_total_snapshot?: number | null
           discount?: number
           id?: string
           is_financial_service?: boolean
@@ -638,9 +1010,12 @@ export type Database = {
           service_amount?: number | null
           tax_rate?: number
           total?: number
+          unit_cost_snapshot?: number | null
         }
         Update: {
           commission_amount?: number | null
+          cost_snapshot_source?: string | null
+          cost_total_snapshot?: number | null
           discount?: number
           id?: string
           is_financial_service?: boolean
@@ -655,6 +1030,7 @@ export type Database = {
           service_amount?: number | null
           tax_rate?: number
           total?: number
+          unit_cost_snapshot?: number | null
         }
         Relationships: [
           {
@@ -687,9 +1063,12 @@ export type Database = {
           fiscal_stamp: number
           id: string
           invoice_number: number | null
+          official_invoice_number: number | null
           payment_method: string
           points_earned: number | null
           points_redeemed: number | null
+          print_count: number
+          printed_document: string | null
           status: string
           subtotal: number
           tax: number
@@ -711,9 +1090,12 @@ export type Database = {
           fiscal_stamp?: number
           id?: string
           invoice_number?: number | null
+          official_invoice_number?: number | null
           payment_method?: string
           points_earned?: number | null
           points_redeemed?: number | null
+          print_count?: number
+          printed_document?: string | null
           status?: string
           subtotal?: number
           tax?: number
@@ -734,9 +1116,12 @@ export type Database = {
           fiscal_stamp?: number
           id?: string
           invoice_number?: number | null
+          official_invoice_number?: number | null
           payment_method?: string
           points_earned?: number | null
           points_redeemed?: number | null
+          print_count?: number
+          printed_document?: string | null
           status?: string
           subtotal?: number
           tax?: number
@@ -750,6 +1135,13 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "v_customer_reconciliation"
             referencedColumns: ["id"]
           },
         ]
@@ -799,6 +1191,7 @@ export type Database = {
           from_cashbox: boolean
           id: string
           notes: string | null
+          purchase_id: string | null
           supplier_id: string
           type: string
           user_id: string
@@ -811,6 +1204,7 @@ export type Database = {
           from_cashbox?: boolean
           id?: string
           notes?: string | null
+          purchase_id?: string | null
           supplier_id: string
           type: string
           user_id: string
@@ -822,16 +1216,31 @@ export type Database = {
           from_cashbox?: boolean
           id?: string
           notes?: string | null
+          purchase_id?: string | null
           supplier_id?: string
           type?: string
           user_id?: string
         }
         Relationships: [
           {
+            foreignKeyName: "supplier_transactions_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "purchases"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "supplier_transactions_supplier_id_fkey"
             columns: ["supplier_id"]
             isOneToOne: false
             referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_transactions_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "v_supplier_reconciliation"
             referencedColumns: ["id"]
           },
         ]
@@ -913,6 +1322,9 @@ export type Database = {
           low_stock_threshold: number | null
           matricule_fiscal: string | null
           points_per_dinar: number | null
+          print_document: string | null
+          print_footer_text: string | null
+          print_ticket_width: number | null
           printer_enabled: boolean | null
           printer_ip: string | null
           printer_width: string | null
@@ -946,6 +1358,9 @@ export type Database = {
           low_stock_threshold?: number | null
           matricule_fiscal?: string | null
           points_per_dinar?: number | null
+          print_document?: string | null
+          print_footer_text?: string | null
+          print_ticket_width?: number | null
           printer_enabled?: boolean | null
           printer_ip?: string | null
           printer_width?: string | null
@@ -978,6 +1393,9 @@ export type Database = {
           low_stock_threshold?: number | null
           matricule_fiscal?: string | null
           points_per_dinar?: number | null
+          print_document?: string | null
+          print_footer_text?: string | null
+          print_ticket_width?: number | null
           printer_enabled?: boolean | null
           printer_ip?: string | null
           printer_width?: string | null
@@ -997,9 +1415,205 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      v_copilot_anomalies: {
+        Row: {
+          amount: number | null
+          anomaly_type: string | null
+          occurred_at: string | null
+          product_id: string | null
+          product_name: string | null
+          quantity: number | null
+          sale_id: string | null
+          unit_cost: number | null
+          unit_price: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_copilot_executive_brief: {
+        Row: {
+          cash_balance: number | null
+          customer_debt: number | null
+          customers_with_debt: number | null
+          day: string | null
+          expenses_today: number | null
+          gross_profit_today: number | null
+          low_stock_count: number | null
+          net_profit_today: number | null
+          outstanding_points: number | null
+          sales_today: number | null
+          supplier_debt: number | null
+          suppliers_with_debt: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_copilot_expenses_breakdown: {
+        Row: {
+          category: string | null
+          expense_count: number | null
+          month: string | null
+          share_pct: number | null
+          total_amount: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_copilot_loyalty: {
+        Row: {
+          customers_with_points: number | null
+          earn_count: number | null
+          earned_points: number | null
+          net_transaction_points: number | null
+          outstanding_points: number | null
+          outstanding_points_value_estimate_dinars: number | null
+          points_per_dinar: number | null
+          redeem_count: number | null
+          redeemed_points: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_copilot_top_products: {
+        Row: {
+          items_missing_cost: number | null
+          month: string | null
+          product_id: string | null
+          product_name: string | null
+          profit: number | null
+          quantity_sold: number | null
+          revenue: number | null
+          sales_count: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "sale_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      v_customer_reconciliation: {
+        Row: {
+          computed_debt: number | null
+          credit_sales: number | null
+          difference: number | null
+          id: string | null
+          name: string | null
+          opening_debt_balance: number | null
+          payments: number | null
+          stored_debt: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          computed_debt?: never
+          credit_sales?: never
+          difference?: never
+          id?: string | null
+          name?: string | null
+          opening_debt_balance?: number | null
+          payments?: never
+          stored_debt?: number | null
+        }
+        Update: {
+          computed_debt?: never
+          credit_sales?: never
+          difference?: never
+          id?: string | null
+          name?: string | null
+          opening_debt_balance?: number | null
+          payments?: never
+          stored_debt?: number | null
+        }
+        Relationships: []
+      }
+      v_data_alerts: {
+        Row: {
+          alert: string | null
+          amount: number | null
+          detail: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_loyalty_summary: {
+        Row: {
+          liability_value: number | null
+          pending_redemptions: number | null
+          total_granted: number | null
+          total_redeemed: number | null
+          total_remaining: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_profit_by_day: {
+        Row: {
+          day: string | null
+          expenses: number | null
+          goods_cost: number | null
+          goods_profit: number | null
+          goods_revenue: number | null
+          gross_profit: number | null
+          items_missing_cost: number | null
+          net_profit: number | null
+          revenue: number | null
+          service_commission: number | null
+          service_principal: number | null
+          service_revenue: number | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_supplier_reconciliation: {
+        Row: {
+          computed_debt: number | null
+          debt_entries: number | null
+          difference: number | null
+          id: string | null
+          name: string | null
+          payments: number | null
+          stored_debt: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
+      assign_official_invoice_number: {
+        Args: { p_sale_id: string }
+        Returns: number
+      }
+      cancel_redemption: {
+        Args: { p_code: string }
+        Returns: {
+          code: string
+          created_at: string
+          customer_id: string
+          expires_at: string
+          id: string
+          points_spent: number
+          reward_id: string
+          status: string
+          used_at: string | null
+          used_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "redemptions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       cancel_sale: {
         Args: { p_reason: string; p_sale_id: string }
         Returns: Json
@@ -1012,10 +1626,39 @@ export type Database = {
         }
         Returns: Json
       }
+      deliver_redemption: {
+        Args: { p_code: string }
+        Returns: {
+          code: string
+          created_at: string
+          customer_id: string
+          expires_at: string
+          id: string
+          points_spent: number
+          reward_id: string
+          status: string
+          used_at: string | null
+          used_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "redemptions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      expire_loyalty_points: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       generate_unique_barcode: { Args: { _user_id: string }; Returns: string }
       get_vat_report: {
         Args: { p_month: number; p_year: number }
         Returns: Json
+      }
+      grant_loyalty_level_bonuses: {
+        Args: { p_customer_id: string }
+        Returns: number
       }
       has_role: {
         Args: {
@@ -1024,6 +1667,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      loyalty_customer_page: { Args: { p_token: string }; Returns: Json }
       next_invoice_number: { Args: { p_user_id: string }; Returns: number }
       process_internal_transfer: {
         Args: {
@@ -1078,6 +1722,27 @@ export type Database = {
           p_type: string
         }
         Returns: Json
+      }
+      redeem_reward: {
+        Args: { p_customer_id: string; p_reward_id: string }
+        Returns: {
+          code: string
+          created_at: string
+          customer_id: string
+          expires_at: string
+          id: string
+          points_spent: number
+          reward_id: string
+          status: string
+          used_at: string | null
+          used_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "redemptions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       seed_pos_categories: { Args: { p_user_id: string }; Returns: undefined }
     }
