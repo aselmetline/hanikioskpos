@@ -595,6 +595,25 @@ export type Database = {
           },
         ]
       }
+      policy_backup_rewards_redemptions_20270101: {
+        Row: {
+          backed_up_at: string
+          id: number
+          snapshot: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          backed_up_at?: string
+          id?: never
+          snapshot: NonNullable<Json>
+        }
+        Update: {
+          backed_up_at?: string
+          id?: never
+          snapshot?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       product_categories: {
         Row: {
           icon: string
