@@ -832,6 +832,8 @@ export type Database = {
           invoice_number: string
           paid_amount: number
           payment_status: string
+          supplier_credit_delta: number
+          supplier_debt_delta: number
           supplier_id: string | null
           total: number
           user_id: string
@@ -844,6 +846,8 @@ export type Database = {
           invoice_number: string
           paid_amount?: number
           payment_status?: string
+          supplier_credit_delta?: number
+          supplier_debt_delta?: number
           supplier_id?: string | null
           total?: number
           user_id: string
@@ -855,6 +859,8 @@ export type Database = {
           invoice_number?: string
           paid_amount?: number
           payment_status?: string
+          supplier_credit_delta?: number
+          supplier_debt_delta?: number
           supplier_id?: string | null
           total?: number
           user_id?: string
@@ -1268,6 +1274,7 @@ export type Database = {
         Row: {
           address: string | null
           created_at: string
+          credit_balance: number
           debt_balance: number
           id: string
           name: string
@@ -1280,6 +1287,7 @@ export type Database = {
         Insert: {
           address?: string | null
           created_at?: string
+          credit_balance?: number
           debt_balance?: number
           id?: string
           name: string
@@ -1291,6 +1299,7 @@ export type Database = {
         Update: {
           address?: string | null
           created_at?: string
+          credit_balance?: number
           debt_balance?: number
           id?: string
           name?: string

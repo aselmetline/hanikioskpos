@@ -28,7 +28,7 @@ import { useExpenses } from '@/hooks/useExpenses';
 import { useSales } from '@/hooks/useSales';
 import { useInternalTransfers } from '@/hooks/useInternalTransfers';
 import { useSuppliers } from '@/hooks/useSuppliers';
-import { Customer, ExpenseCategory } from '@/types/pos';
+import { Customer, ExpenseCategory, PurchasePaymentStatus } from '@/types/pos';
 import { toast } from 'sonner';
 import { exportFullBackup, importFullBackup } from '@/utils/excelUtils';
 
@@ -98,13 +98,13 @@ const Index = () => {
   };
 
   // Handle saving purchase and auto-deduct from cash box
-  const handleSavePurchase = async (invoiceDate: Date, supplierId?: string) => {
-    const purchaseTotal = purchases.currentTotal;
-    const purchase = await purchases.savePurchase(invoiceDate, supplierId);
-    
-    if (purchase && cashBox.settings.autoDeductPurchases) {
-      await cashBox.addTransaction('deduct', purchaseTotal, `فاتورة مشتريات رقم ${purchase.invoiceNumber}`, 'purchases');
-    }
+  const handleSavePurchase = async (
+    invoiceDate: Date,
+    supplierId?: string,
+    paymentStatus: PurchasePaymentStatus = 'paid',
+    paidAmount?: number,
+  ) => {
+    await purchases.savePurchase(invoiceDate, supplierId, paymentStatus, paidAmount);
   };
 
   // Handle adding expense with auto-deduct from cash box
@@ -233,7 +233,6 @@ const Index = () => {
             onSavePurchase={handleSavePurchase}
             onUpdateStock={products.updateStock}
             suppliers={suppliersHook.suppliers}
-            onUpdateSupplierDebt={suppliersHook.updateDebt}
             purchases={purchases.purchases}
             onDeletePurchase={purchases.deletePurchase}
             onUpdatePurchase={purchases.updatePurchase}

@@ -126,6 +126,8 @@ export interface PurchaseItem {
   total: number;
 }
 
+export type PurchasePaymentStatus = 'paid' | 'credit' | 'partial';
+
 export interface Purchase {
   id: string;
   invoiceNumber: string;
@@ -134,6 +136,8 @@ export interface Purchase {
   total: number;
   supplierId?: string;
   supplierName?: string;
+  paymentStatus: PurchasePaymentStatus;
+  paidAmount: number;
   createdAt: Date;
 }
 

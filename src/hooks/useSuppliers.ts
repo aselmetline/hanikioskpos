@@ -12,6 +12,7 @@ export interface Supplier {
   address: string;
   notes: string;
   debtBalance: number;
+  creditBalance: number;
   createdAt: Date;
 }
 
@@ -39,6 +40,7 @@ export const useSuppliers = () => {
           address: String(s.address || ''),
           notes: String(s.notes || ''),
           debtBalance: Number(s.debt_balance || 0),
+          creditBalance: Number(s.credit_balance || 0),
           createdAt: new Date(String(s.created_at)),
         })));
       }
@@ -68,7 +70,7 @@ export const useSuppliers = () => {
     const supplier: Supplier = {
       id: result.id, name: result.name, phone: result.phone || '',
       address: result.address || '', notes: result.notes || '',
-      debtBalance: Number(result.debt_balance), createdAt: new Date(result.created_at),
+      debtBalance: Number(result.debt_balance), creditBalance: Number(result.credit_balance || 0), createdAt: new Date(result.created_at),
     };
     setSuppliers(prev => [supplier, ...prev]);
     return supplier;

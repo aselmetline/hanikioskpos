@@ -15,7 +15,8 @@ import {
   PackagePlus, Wallet, TrendingUp, CalendarDays, Search, ArrowUpDown, Crown, X, BadgeDollarSign,
   Printer, Pencil, BarChart3,
 } from 'lucide-react';
-import { Product, PurchaseItem, Purchase } from '@/types/pos';
+import { Product, PurchaseItem, Purchase, PurchasePaymentStatus } from '@/types/pos';
+import { getPurchasePaymentPreview, roundMoney } from '@/lib/purchasePayment';
 import { Supplier } from '@/hooks/useSuppliers';
 import { format, isSameMonth, isSameDay } from 'date-fns';
 import { toast } from 'sonner';
@@ -25,9 +26,9 @@ import { AddProductDialog } from './AddProductDialog';
 import { EditPurchaseDialog } from './EditPurchaseDialog';
 import { PurchasesReportView } from './PurchasesReportView';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
 
 
-type PaymentMode = 'cash' | 'credit';
 type SortKey = 'date_desc' | 'date_asc' | 'total_desc' | 'total_asc';
 
 interface PurchasesTabProps {
@@ -40,10 +41,9 @@ interface PurchasesTabProps {
   onUpdateQuantity: (productId: string, quantity: number) => void;
   onUpdateCost: (productId: string, cost: number) => void;
   onRemoveItem: (productId: string) => void;
-  onSavePurchase: (invoiceDate: Date, supplierId?: string) => void;
+  onSavePurchase: (invoiceDate: Date, supplierId?: string, paymentStatus?: PurchasePaymentStatus, paidAmount?: number) => Promise<Purchase | null>;
   onUpdateStock: (productId: string, quantity: number, isAddition: boolean) => void;
   suppliers?: Supplier[];
-  onUpdateSupplierDebt?: (id: string, amount: number) => Promise<void>;
   purchases?: Purchase[];
   onDeletePurchase?: (id: string) => Promise<void>;
   onUpdatePurchase?: (id: string, items: PurchaseItem[], invoiceDate: Date, supplierId?: string) => Promise<boolean>;
@@ -72,7 +72,6 @@ const PurchasesTab: React.FC<PurchasesTabProps> = ({
   onSavePurchase,
   onUpdateStock,
   suppliers = [],
-  onUpdateSupplierDebt,
   purchases = [],
   onDeletePurchase,
   onUpdatePurchase,
@@ -85,12 +84,14 @@ const PurchasesTab: React.FC<PurchasesTabProps> = ({
   storeAddress,
   commercialRegister,
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const ar = language === 'ar';
   const [searchQuery, setSearchQuery] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [showProductSearch, setShowProductSearch] = useState(false);
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>('');
-  const [paymentMode, setPaymentMode] = useState<PaymentMode>('credit');
+  const [paymentMode, setPaymentMode] = useState<PurchasePaymentStatus>('paid');
+  const [paidAmountInput, setPaidAmountInput] = useState('0');
   const [expandedPurchase, setExpandedPurchase] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<'new' | 'history' | 'reports'>('new');
@@ -118,6 +119,16 @@ const PurchasesTab: React.FC<PurchasesTabProps> = ({
   );
 
   const selectedSupplier = suppliers.find(s => s.id === selectedSupplierId);
+  const effectivePaidAmount = paymentMode === 'paid'
+    ? roundMoney(currentTotal)
+    : paymentMode === 'credit'
+      ? 0
+      : roundMoney(Number(paidAmountInput) || 0);
+  const paymentPreview = useMemo(
+    () => getPurchasePaymentPreview(currentTotal, effectivePaidAmount, selectedSupplier),
+    [currentTotal, effectivePaidAmount, selectedSupplier],
+  );
+  const purchaseToDelete = purchases.find(p => p.id === deleteId);
 
   const handleSelectProduct = (product: Product) => {
     onAddItem(product, product.cost || product.price * 0.7, 1);
@@ -131,24 +142,31 @@ const PurchasesTab: React.FC<PurchasesTabProps> = ({
       return;
     }
 
+    const supplierId = selectedSupplierId && selectedSupplierId !== 'none' ? selectedSupplierId : undefined;
+    if ((paymentMode !== 'paid' || effectivePaidAmount > currentTotal) && !supplierId) {
+      toast.error(t('purchases.supplierRequired'));
+      return;
+    }
+    if (paymentMode === 'partial' && effectivePaidAmount <= 0) {
+      toast.error(t('purchases.paidAmountRequired'));
+      return;
+    }
+
     const savedItems = [...currentItems];
     const savedTotal = currentTotal;
     const savedInvNum = invoiceNumber;
     const savedDate = new Date(invoiceDate);
     const supplier = suppliers.find(s => s.id === selectedSupplierId);
+    const saved = await onSavePurchase(savedDate, supplierId, paymentMode, effectivePaidAmount);
+    if (!saved) return;
 
     currentItems.forEach(item => {
       onUpdateStock(item.product.id, item.quantity, true);
     });
 
-    // Only add to supplier debt when payment mode is credit
-    if (selectedSupplierId && selectedSupplierId !== 'none' && paymentMode === 'credit' && onUpdateSupplierDebt) {
-      await onUpdateSupplierDebt(selectedSupplierId, currentTotal);
-    }
-
-    onSavePurchase(new Date(invoiceDate), selectedSupplierId && selectedSupplierId !== 'none' ? selectedSupplierId : undefined);
     setSelectedSupplierId('');
-    setPaymentMode('credit');
+    setPaymentMode('paid');
+    setPaidAmountInput('0');
 
     setSavedPurchaseData({
       items: savedItems,
@@ -161,11 +179,18 @@ const PurchasesTab: React.FC<PurchasesTabProps> = ({
   };
 
   const handlePayDebt = async () => {
-    if (!selectedSupplier || !onUpdateSupplierDebt) return;
-    const amt = parseFloat(payDebtAmount);
+    if (!selectedSupplier) return;
+    const amt = roundMoney(Number(payDebtAmount));
     if (!amt || amt <= 0) { toast.error(t('common.amount')); return; }
     if (amt > selectedSupplier.debtBalance) { toast.error(t('suppliers.debtBalance')); return; }
-    await onUpdateSupplierDebt(selectedSupplier.id, -amt);
+    const { error } = await supabase.rpc('record_supplier_transaction', {
+      p_supplier_id: selectedSupplier.id,
+      p_type: 'payment',
+      p_amount: amt,
+      p_notes: ar ? 'دفعة من شاشة المشتريات' : 'Paiement depuis les achats',
+      p_from_cashbox: false,
+    });
+    if (error) { toast.error(error.message); return; }
     toast.success(t('common.save'));
     setPayDebtAmount('');
     setPayDebtOpen(false);
@@ -339,44 +364,42 @@ const PurchasesTab: React.FC<PurchasesTabProps> = ({
                   <span className="text-sm text-muted-foreground whitespace-nowrap">{t('common.supplier')}</span>
                 </div>
 
-                {/* Payment mode + pay debt */}
-                {selectedSupplierId && selectedSupplierId !== 'none' && (
-                  <div className="flex items-center justify-between gap-2 pt-1">
-                    <div className="flex items-center gap-1">
-                      <Button
-                        size="sm"
-                        variant={paymentMode === 'credit' ? 'default' : 'outline'}
-                        className="h-8 text-xs gap-1"
-                        onClick={() => setPaymentMode('credit')}
-                        type="button"
-                      >
-                        <Wallet className="w-3.5 h-3.5" />
-                        {t('sell.credit') || 'آجل'}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant={paymentMode === 'cash' ? 'default' : 'outline'}
-                        className="h-8 text-xs gap-1"
-                        onClick={() => setPaymentMode('cash')}
-                        type="button"
-                      >
-                        <BadgeDollarSign className="w-3.5 h-3.5" />
-                        {t('sell.cash') || 'نقدي'}
-                      </Button>
-                    </div>
+                {/* Payment mode, paid amount and a live preview of the trigger's effects */}
+                <div className="space-y-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <Button size="sm" variant={paymentMode === 'paid' ? 'default' : 'outline'} className="h-8 text-xs gap-1" onClick={() => setPaymentMode('paid')} type="button">
+                      <BadgeDollarSign className="w-3.5 h-3.5" /> {t('purchases.paid')}
+                    </Button>
+                    <Button size="sm" variant={paymentMode === 'credit' ? 'default' : 'outline'} className="h-8 text-xs gap-1" onClick={() => setPaymentMode('credit')} type="button">
+                      <Wallet className="w-3.5 h-3.5" /> {t('purchases.credit')}
+                    </Button>
+                    <Button size="sm" variant={paymentMode === 'partial' ? 'default' : 'outline'} className="h-8 text-xs gap-1" onClick={() => { setPaymentMode('partial'); setPaidAmountInput(currentTotal > 0 ? currentTotal.toFixed(3) : '0'); }} type="button">
+                      <Wallet className="w-3.5 h-3.5" /> {t('purchases.partial')}
+                    </Button>
                     {selectedSupplier && selectedSupplier.debtBalance > 0 && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 text-xs gap-1 border-destructive/40 text-destructive"
-                        onClick={() => setPayDebtOpen(true)}
-                        type="button"
-                      >
+                      <Button size="sm" variant="outline" className="h-8 text-xs gap-1 border-destructive/40 text-destructive mr-auto" onClick={() => setPayDebtOpen(true)} type="button">
                         {t('suppliers.debtBalance')}: {selectedSupplier.debtBalance.toFixed(3)}
                       </Button>
                     )}
                   </div>
-                )}
+                  {paymentMode === 'partial' && (
+                    <div className="space-y-1">
+                      <Label className="text-xs">{t('purchases.paidAmount')}</Label>
+                      <Input type="number" min="0" step="0.001" value={paidAmountInput} onChange={(e) => setPaidAmountInput(e.target.value)} className="h-9 text-center" dir="ltr" placeholder="0.000" />
+                    </div>
+                  )}
+                  {currentItems.length > 0 && (
+                    <div className="rounded-lg border bg-muted/30 p-3 text-xs space-y-1.5" data-testid="purchase-payment-preview">
+                      <div className="flex justify-between gap-2"><span className="text-muted-foreground">{t('purchases.paidAmount')}</span><strong>{paymentPreview.paidAmount.toFixed(3)} TND</strong></div>
+                      {paymentPreview.remaining > 0 && <div className="flex justify-between gap-2"><span className="text-muted-foreground">{t('purchases.remaining')}</span><strong>{paymentPreview.remaining.toFixed(3)} TND</strong></div>}
+                      {paymentPreview.overpaid > 0 && <div className="flex justify-between gap-2 text-primary"><span>{t('purchases.overpaid')}</span><strong>{paymentPreview.overpaid.toFixed(3)} TND</strong></div>}
+                      {paymentPreview.creditUsed > 0 && <div className="flex justify-between gap-2"><span className="text-muted-foreground">{t('purchases.creditUsed')}</span><strong>{paymentPreview.creditUsed.toFixed(3)} TND</strong></div>}
+                      {paymentPreview.debtReduction > 0 && <div className="flex justify-between gap-2"><span className="text-muted-foreground">{t('purchases.debtReduction')}</span><strong>{paymentPreview.debtReduction.toFixed(3)} TND</strong></div>}
+                      {paymentPreview.creditAdded > 0 && <div className="flex justify-between gap-2"><span className="text-muted-foreground">{t('purchases.creditAdded')}</span><strong>{paymentPreview.creditAdded.toFixed(3)} TND</strong></div>}
+                      {selectedSupplier && <div className="flex justify-between gap-2 border-t pt-1.5"><span className="text-muted-foreground">{t('purchases.resultingBalances')}</span><span className="font-semibold">{t('suppliers.debtBalance')}: {paymentPreview.resultingDebt.toFixed(3)} · {t('suppliers.creditBalance')}: {paymentPreview.resultingCredit.toFixed(3)}</span></div>}
+                    </div>
+                  )}
+                </div>
               </CardContent>
             </Card>
 
@@ -569,6 +592,12 @@ const PurchasesTab: React.FC<PurchasesTabProps> = ({
 
                       {expandedPurchase === purchase.id && (
                         <div className="border-t px-3 pb-3">
+                          <div className="flex flex-wrap items-center gap-2 py-2 text-xs">
+                            <Badge variant={purchase.paymentStatus === 'paid' ? 'secondary' : 'outline'}>{t(`purchases.${purchase.paymentStatus}`)}</Badge>
+                            <span>{t('purchases.paidAmount')}: <strong>{purchase.paidAmount.toFixed(3)}</strong></span>
+                            {getPurchasePaymentPreview(purchase.total, purchase.paidAmount).remaining > 0 && <span>{t('purchases.remaining')}: <strong>{getPurchasePaymentPreview(purchase.total, purchase.paidAmount).remaining.toFixed(3)}</strong></span>}
+                            {getPurchasePaymentPreview(purchase.total, purchase.paidAmount).overpaid > 0 && <span className="text-primary">{t('purchases.overpaid')}: <strong>{getPurchasePaymentPreview(purchase.total, purchase.paidAmount).overpaid.toFixed(3)}</strong></span>}
+                          </div>
                           <Table>
                             <TableHeader>
                               <TableRow>
@@ -656,7 +685,9 @@ const PurchasesTab: React.FC<PurchasesTabProps> = ({
         onOpenChange={(open) => { if (!open) setDeleteId(null); }}
         onConfirm={async () => { if (deleteId && onDeletePurchase) { await onDeletePurchase(deleteId); setDeleteId(null); } }}
         title={t('purchases.invoiceDeleted')}
-        description={t('purchases.confirmDelete')}
+        description={purchaseToDelete
+          ? `${t('purchases.confirmDelete')} — ${t('common.supplier')}: ${purchaseToDelete.supplierName || t('purchases.noSupplier')} · ${t('common.total')}: ${purchaseToDelete.total.toFixed(3)} TND · ${t('purchases.paidAmount')}: ${purchaseToDelete.paidAmount.toFixed(3)} TND`
+          : t('purchases.confirmDelete')}
       />
 
       {/* Pay supplier debt dialog */}

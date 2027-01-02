@@ -1,11 +1,12 @@
 import { addQuantity, roundQuantity } from '@/lib/quantity';
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Purchase, PurchaseItem, Product } from '@/types/pos';
+import { Purchase, PurchaseItem, Product, PurchasePaymentStatus } from '@/types/pos';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { fetchAllPaginated } from '@/lib/supabaseHelpers';
 import { tx } from '@/i18n/t';
+import { roundMoney } from '@/lib/purchasePayment';
 
 export const usePurchases = () => {
   const { user } = useAuth();
@@ -54,6 +55,8 @@ export const usePurchases = () => {
               total: Number(item.total)
             })),
             total: Number(p.total),
+            paymentStatus: (p.payment_status as PurchasePaymentStatus) || 'paid',
+            paidAmount: Number(p.paid_amount || 0),
             supplierId: p.supplier_id ? String(p.supplier_id) : undefined,
             supplierName: supplier ? String(supplier.name) : undefined,
             createdAt: new Date(String(p.created_at))
@@ -127,22 +130,30 @@ export const usePurchases = () => {
     setCurrentItems([]);
   }, []);
 
-  const savePurchase = useCallback(async (invoiceDate: Date, supplierId?: string): Promise<Purchase | null> => {
+  const savePurchase = useCallback(async (
+    invoiceDate: Date,
+    supplierId?: string,
+    paymentStatus: PurchasePaymentStatus = 'paid',
+    paidAmount?: number,
+  ): Promise<Purchase | null> => {
     if (!user || currentItems.length === 0) return null;
 
-    const total = currentItems.reduce((sum, item) => sum + item.total, 0);
+    const total = roundMoney(currentItems.reduce((sum, item) => sum + item.total, 0));
+    const normalizedPaidAmount = roundMoney(paidAmount ?? (paymentStatus === 'paid' ? total : 0));
 
     const insertData: Record<string, unknown> = {
       user_id: user.id,
       invoice_number: invoiceNumber,
       invoice_date: invoiceDate.toISOString().split('T')[0],
       total,
+      payment_status: paymentStatus,
+      paid_amount: normalizedPaidAmount,
     };
     if (supplierId) insertData.supplier_id = supplierId;
 
     const { data: purchaseData, error: purchaseError } = await supabase
       .from('purchases')
-      .insert(insertData as { user_id: string; invoice_number: string; invoice_date: string; total: number; supplier_id?: string })
+      .insert(insertData as { user_id: string; invoice_number: string; invoice_date: string; total: number; supplier_id?: string; payment_status: PurchasePaymentStatus; paid_amount: number })
       .select()
       .single();
 
@@ -172,6 +183,8 @@ export const usePurchases = () => {
       items: [...currentItems],
       total,
       supplierId: supplierId,
+      paymentStatus,
+      paidAmount: normalizedPaidAmount,
       createdAt: new Date(purchaseData.created_at)
     };
 
@@ -185,9 +198,8 @@ export const usePurchases = () => {
 
   const deletePurchase = useCallback(async (id: string) => {
     if (!user) return;
-    // Delete items first, then purchase
-    await supabase.from('purchase_items').delete().eq('purchase_id', id);
-    const { error } = await supabase.from('purchases').delete().eq('id', id);
+    // The parent delete cascades items and lets the purchase triggers reverse every effect.
+    const { error } = await supabase.from('purchases').delete().eq('id', id).eq('user_id', user.id);
     if (error) {
       toast.error(tx('errors.deletePurchase'));
       return;
@@ -200,10 +212,15 @@ export const usePurchases = () => {
     id: string,
     items: PurchaseItem[],
     invoiceDate: Date,
-    supplierId?: string
+    supplierId?: string,
+    paymentStatus?: PurchasePaymentStatus,
+    paidAmount?: number,
   ): Promise<boolean> => {
     if (!user || items.length === 0) return false;
-    const total = items.reduce((s, it) => s + it.total, 0);
+    const total = roundMoney(items.reduce((s, it) => s + it.total, 0));
+    const existing = purchases.find(p => p.id === id);
+    const nextStatus = paymentStatus ?? existing?.paymentStatus ?? 'paid';
+    const nextPaidAmount = roundMoney(paidAmount ?? (nextStatus === 'paid' ? total : nextStatus === 'credit' ? 0 : existing?.paidAmount ?? 0));
 
     const { error: upErr } = await supabase
       .from('purchases')
@@ -211,6 +228,8 @@ export const usePurchases = () => {
         invoice_date: invoiceDate.toISOString().split('T')[0],
         supplier_id: supplierId || null,
         total,
+        payment_status: nextStatus,
+        paid_amount: nextPaidAmount,
       })
       .eq('id', id);
     if (upErr) { toast.error(tx('errors.updatePurchase')); return false; }
@@ -234,10 +253,12 @@ export const usePurchases = () => {
       supplierId,
       items: [...items],
       total,
+      paymentStatus: nextStatus,
+      paidAmount: nextPaidAmount,
     } : p));
     toast.success(tx('errors.purchaseUpdated'));
     return true;
-  }, [user]);
+  }, [user, purchases]);
 
   const currentTotal = useMemo(() => {
     return currentItems.reduce((sum, item) => sum + item.total, 0);
